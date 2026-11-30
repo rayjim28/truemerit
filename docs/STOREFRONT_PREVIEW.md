@@ -5,10 +5,13 @@
 The reviewed homepage work was merged into `main` in PR #43 at
 `1d856c41131ddba6603ec60826c9f9eb89ccd7cb`.
 
-Use `feature/truemerit-product-page-polish` for the continuing product-page,
-shopping-bag, checkout, and confirmation work.
-It starts from that reviewed merge. Review one section at a time at phone and
-desktop widths, then merge the next set of changes after review.
+Product pages, the shopping bag, checkout, confirmation, guest lookup, and
+order details were reviewed and merged in PR #44 at
+`3b06870a5aadbbdae5b5fa5c0816557b8764fa8b`.
+
+Use `feature/truemerit-account-polish` for the continuing account work. It starts
+from that reviewed merge. Review one section at a time at phone and desktop
+widths, then merge the next set of changes after review.
 
 ## Local browser review
 
@@ -18,7 +21,7 @@ hosted preview is optional; it is not the primary review workflow.
 ```sh
 cd ~/personal_projects/truemerit-release2-review
 git fetch origin
-git switch feature/truemerit-product-page-polish
+git switch feature/truemerit-account-polish
 git pull --ff-only
 source .venv/bin/activate
 APP_ENV=development PAYMENT_MODE=demo GUEST_CHECKOUT_ENABLED=true python -m uvicorn main:app --reload --port 8002
@@ -37,7 +40,7 @@ updates in a second terminal tab and refresh the browser.
 
 The optional preview service still deploys the completed
 `feature/truemerit-storefront-polish` branch. Use local review for the new
-product-page branch. Keep production on `main` and the new pull request in draft
+account branch. Keep production on `main` and the new pull request in draft
 while its sections are being reviewed.
 
 The preview uses a disposable SQLite database at
@@ -71,15 +74,17 @@ one, two, and three suggestions without changing the owner's listings.
 | Section | Status |
 | --- | --- |
 | Homepage sections and orange accents | Reviewed; merged in PR #43 |
-| Product overview | Reviewed; on the continuing branch |
-| Related products | Reviewed; on the continuing branch |
-| Product footer | Reviewed; on the continuing branch |
-| Shopping bag | Reviewed; on the continuing branch |
-| Checkout | Reviewed; on the continuing branch |
-| Order confirmation | Reviewed; on the continuing branch |
-| Guest order lookup | Reviewed; orange Back to shop button added |
-| Order details and delivery tracking | Ready for desktop and mobile review |
-| Account overview and order history | Next after order details review; not started |
+| Product overview | Reviewed; merged in PR #44 |
+| Related products | Reviewed; merged in PR #44 |
+| Product footer | Reviewed; merged in PR #44 |
+| Shopping bag | Reviewed; merged in PR #44 |
+| Checkout | Reviewed; merged in PR #44 |
+| Order confirmation | Reviewed; merged in PR #44 |
+| Guest order lookup | Reviewed; merged in PR #44 |
+| Order details and delivery tracking | Reviewed; merged in PR #44 |
+| Account overview and order history | Reviewed; on the account branch |
+| Account security | Ready for desktop and mobile review |
+| Email update preferences | Next after account security review; not started |
 
 For the shopping bag, open **Cart** from the storefront. Check item names,
 unit prices and line totals, quantity and Remove controls, the empty state,
@@ -155,6 +160,39 @@ tracking number** provide confirmation or a manual-copy fallback if clipboard
 access is unavailable. Long IDs, emails, product names and tracking numbers
 wrap on phones. Browser review uses isolated sample orders only. Review this
 section before continuing to the account overview and order history.
+
+For the account overview, sign in at `/account` using a local test account.
+Check the greeting, account details, email-verification label, and section
+shortcuts. Order history appears before security, preferences, and saved
+products. Cards use the same saved totals, payment labels, and delivery states
+as order details. Demo totals clearly say they were not charged. Only the
+signed-in customer's most recent 30 orders appear, with newest orders first.
+
+**View order** opens that customer's protected order page. **Buy again** checks
+current product and bundle availability and adds available quantities to the
+existing bag, up to stock and quantity limits. It opens the bag for review;
+it does not place an order. Concurrent clicks are blocked. Failed requests,
+expired sessions, and storage problems show inline feedback and preserve the
+bag. Sign out failures also offer retry. Browser review uses sample account
+data, isolated storage, and simulated requests and navigation; it sends no
+messages and changes no customer settings. Review account security next.
+
+For account security, open `/account#account-settings` after signing in to your
+local test account. Check the current, new, and confirm-password fields, the
+12–128-character guidance, visibility toggle, matching validation, and clear
+submission feedback. The password form sends JSON by POST and remains disabled
+until its controller loads. Passwords are never trimmed, stored in browser
+storage, or placed in a URL. Successful changes clear the fields and show an
+explicit sign-in action; the existing server invalidates all older sessions.
+
+Verification shows the saved account-email status. A request acknowledgement
+does not mark the address verified or claim email delivery. A refresh action
+loads the stored status after the customer uses their emailed link. Duplicate
+requests are blocked, and request limits, expired sessions and failures have
+clear feedback. Password changes and verification cannot submit concurrently.
+Browser review uses synthetic passwords and simulated responses, so no real
+credentials are changed and no verification email is sent. Continue with email
+update preferences after this section has been reviewed.
 
 ### Featured picks
 

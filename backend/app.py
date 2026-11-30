@@ -350,7 +350,9 @@ def account_page(request: Request):
             orders = [serialize_order(o) for o in db.scalars(select(Order).where(
                 Order.customer_id == customer.id).order_by(Order.created_at.desc()).limit(30)).all()]
     return templates.TemplateResponse(request, 'account.html', {
-        'customer':customer, 'orders':orders, 'account_testing':account_testing_preview()})
+        'customer':customer, 'orders':orders,
+        'order_views':{order['id']:order_detail_view(order) for order in orders},
+        'account_testing':account_testing_preview()})
 
 
 class RegisterInput(BaseModel):
