@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Account | TrueMerit Cleaning Supplies</title><meta name="description" content="Sign in, create an account or view your TrueMerit orders.">
-<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2">{% endif %}</head>
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2">{% endif %}</head>
 <body class="account-body{% if customer %} tm-account-signed-in{% endif %}">
 {% if account_testing %}<div class="announcement" role="status">TrueMerit ACCOUNT TESTING — Online orders are coming soon. Only the authorized tester can register.</div>{% endif %}
 <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="account-back" href="/">{% if customer %}Back to shop{% else %}← Back to shop{% endif %}</a></header>
@@ -28,7 +28,27 @@
     {% endfor %}</div><p class="tm-account-history-note tm-account-history-limit">Showing up to 30 recent orders. Need help with an older order? <a href="/information/contact">Contact TrueMerit</a>.</p>
     {% else %}<div class="account-empty"><h3>Your first order starts here.</h3><p>Once you place an order with this account, its details and delivery updates will appear here.</p><a class="btn btn-gold tm-account-primary" href="/#shop">Shop essentials <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></div>{% endif %}
   </section>
-<section class="v6-account-security" id="account-settings"><div><div class="account-eyebrow">SECURITY / YOUR ACCOUNT</div><h2>Keep your account secure.</h2><p>Change your password without contacting support.</p>{% if not customer.email_verified %}<button id="resend-verification" class="v6-outline-link">Resend verification email</button>{% endif %}</div><form id="change-password" class="v6-inline-form"><label>CURRENT PASSWORD<input type="password" name="current_password" autocomplete="current-password" required></label><label>NEW PASSWORD (12+ CHARACTERS)<input type="password" name="new_password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button class="btn btn-gold" type="submit">Update password <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></button><p id="password-feedback" role="status"></p></form></section>
+<section class="v6-account-security tm-account-security" id="account-settings" aria-labelledby="security-title">
+  <div class="tm-security-intro"><p class="tm-security-kicker">SECURITY / YOUR ACCOUNT</p><h2 id="security-title">Keep your account secure.</h2><p>Manage your password and confirm your account email.</p>
+    <div class="tm-security-email" aria-labelledby="security-email-title"><h3 id="security-email-title">Account email</h3><p class="tm-security-email-address">{{ customer.email }}</p><span class="tm-security-email-badge{% if customer.email_verified %} is-verified{% endif %}">{% if customer.email_verified %}Email verified{% else %}Email verification pending{% endif %}</span>
+    {% if customer.email_verified %}<p class="tm-security-email-note">This email address has been confirmed.</p>{% else %}<p class="tm-security-email-note">Use the link in your verification email to confirm this address.</p><button id="resend-verification" type="button" class="tm-security-secondary" disabled>Resend verification email</button><p id="verification-feedback" class="tm-security-feedback" role="status" aria-live="polite" aria-atomic="true"></p><a class="tm-security-refresh" href="/account#account-settings">Refresh verification status</a>{% endif %}
+    </div><a class="tm-security-support" href="/information/contact">Contact TrueMerit for help</a>
+  </div>
+  <div class="tm-security-password"><h3 id="password-form-title">Change password</h3><p class="tm-security-password-note">Use 12–128 characters. After updating, sign in again with your new password on each device.</p>
+    <form id="change-password" class="v6-inline-form" method="post" action="/api/account/change-password" novalidate aria-labelledby="password-form-title">
+      <fieldset id="password-fields" disabled><legend class="sr-only">Password details</legend>
+        <label for="security-current-password">Current password<input id="security-current-password" name="current_password" type="password" required maxlength="128" autocomplete="current-password" aria-describedby="current-password-error"><span class="tm-security-field-error" id="current-password-error"></span></label>
+        <label for="security-new-password">New password<span class="tm-security-hint" id="new-password-hint">Use between 12 and 128 characters.</span><input id="security-new-password" name="new_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" aria-describedby="new-password-hint new-password-error"><span class="tm-security-field-error" id="new-password-error"></span></label>
+        <label for="security-confirm-password">Confirm new password<input id="security-confirm-password" name="confirm_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" aria-describedby="confirm-password-error"><span class="tm-security-field-error" id="confirm-password-error"></span></label>
+      </fieldset>
+      <button id="password-visibility" type="button" class="tm-security-visibility" aria-pressed="false" aria-controls="password-fields" hidden>Show passwords</button>
+      <button id="password-submit" class="tm-security-primary" type="submit" disabled>Update password</button>
+      <noscript><p>Turn on JavaScript to update your password, or contact TrueMerit for help.</p></noscript>
+    </form>
+    <p id="password-feedback" class="tm-security-feedback" role="status" aria-live="polite" aria-atomic="true"></p><a id="password-recovery-signin" class="tm-security-recovery" href="/account" hidden>Try signing in with your new password</a>
+    <div id="password-result" class="tm-security-result" hidden><h3 id="password-result-title" tabindex="-1" aria-describedby="password-result-copy">Password updated.</h3><p id="password-result-copy"></p><a class="tm-security-primary" href="/account">Sign in again</a></div>
+  </div>
+</section>
 <section class="account-orders v73-marketing-settings"><div class="account-eyebrow">YOUR PREFERENCES</div><h2>Email updates</h2><p id="marketing-status">Checking subscription…</p><button type="button" class="v73-detail-favorite" id="marketing-opt-out" hidden>Stop marketing emails</button><p>To subscribe or resubscribe, use the consent form on the <a href="/#truemerit-updates">storefront</a>.</p></section>
 <section class="v73-favorites account-orders" id="account-favorites"><div class="account-eyebrow">SAVED FOR LATER</div><h2>Your favorites</h2><p>Keep the cleaning essentials you want to revisit in one place.</p><div id="favorite-items" class="v73-favorite-list"><span>Loading saved products…</span></div></section>
 
@@ -42,5 +62,6 @@
 <div class="account-feedback" id="account-feedback" role="status" aria-live="polite"></div><p class="account-security">🔒 Passwords are securely hashed. {% if account_testing %}Customer account testing only; online purchases are not available yet.{% else %}Demo checkout never collects card information.{% endif %}</p>
 </section><aside class="account-brand-panel"><div class="account-art"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Essentials"></div><div class="account-brand-caption"><span>TRUEMERIT CLEANING SUPPLIES</span><h2>Products you<br>can trust.</h2><p>ESSENTIALS FOR LIFE'S EVERYDAY MOMENTS</p></div></aside></main>
 {% endif %}
-<script src="/static/js/account.js?v=account-overview-1" defer></script>
+<script src="/static/js/account.js?v=account-security-1" defer></script>
+{% if customer %}<script src="/static/js/account-security.js?v=2" defer></script>{% endif %}
 </body></html>

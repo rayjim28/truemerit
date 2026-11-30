@@ -82,8 +82,9 @@ one, two, and three suggestions without changing the owner's listings.
 | Order confirmation | Reviewed; merged in PR #44 |
 | Guest order lookup | Reviewed; merged in PR #44 |
 | Order details and delivery tracking | Reviewed; merged in PR #44 |
-| Account overview and order history | Ready for desktop and mobile review |
-| Account security | Next after account overview review; not started |
+| Account overview and order history | Reviewed; on the account branch |
+| Account security | Ready for desktop and mobile review |
+| Email update preferences | Next after account security review; not started |
 
 For the shopping bag, open **Cart** from the storefront. Check item names,
 unit prices and line totals, quantity and Remove controls, the empty state,
@@ -175,6 +176,23 @@ expired sessions, and storage problems show inline feedback and preserve the
 bag. Sign out failures also offer retry. Browser review uses sample account
 data, isolated storage, and simulated requests and navigation; it sends no
 messages and changes no customer settings. Review account security next.
+
+For account security, open `/account#account-settings` after signing in to your
+local test account. Check the current, new, and confirm-password fields, the
+12–128-character guidance, visibility toggle, matching validation, and clear
+submission feedback. The password form sends JSON by POST and remains disabled
+until its controller loads. Passwords are never trimmed, stored in browser
+storage, or placed in a URL. Successful changes clear the fields and show an
+explicit sign-in action; the existing server invalidates all older sessions.
+
+Verification shows the saved account-email status. A request acknowledgement
+does not mark the address verified or claim email delivery. A refresh action
+loads the stored status after the customer uses their emailed link. Duplicate
+requests are blocked, and request limits, expired sessions and failures have
+clear feedback. Password changes and verification cannot submit concurrently.
+Browser review uses synthetic passwords and simulated responses, so no real
+credentials are changed and no verification email is sent. Continue with email
+update preferences after this section has been reviewed.
 
 ### Featured picks
 
