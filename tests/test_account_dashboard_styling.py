@@ -11,7 +11,9 @@ STYLES = ROOT / "frontend" / "static" / "truemerit-account-dashboard.css"
 def test_dashboard_styles_load_only_for_signed_in_customer():
     markup = ACCOUNT.read_text()
     Environment().parse(markup)
-    assert '{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2">{% endif %}' in markup
+    signed_in_styles = markup.split('{% if customer %}', 1)[1].split('{% endif %}', 1)[0]
+    assert 'truemerit-account-dashboard.css?v=' in signed_in_styles
+    assert 'truemerit-account-overview.css?v=' in signed_in_styles
     assert 'class="account-body{% if customer %} tm-account-signed-in{% endif %}"' in markup
 
 
