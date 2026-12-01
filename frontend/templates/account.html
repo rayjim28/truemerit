@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Account | TrueMerit Cleaning Supplies</title><meta name="description" content="Sign in, create an account or view your TrueMerit orders.">
-<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-recovery-1">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}</head>
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-verify-1">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}</head>
 <body class="account-body{% if customer %} tm-account-signed-in{% endif %}">
 {% if account_testing %}<div class="announcement" role="status">TrueMerit ACCOUNT TESTING — Online orders are coming soon. Only the authorized tester can register.</div>{% endif %}
 <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="account-back" href="/">{% if customer %}Back to shop{% else %}Back to shop{% endif %}</a></header>
@@ -9,6 +9,9 @@
 <main class="account-logged">
   <p class="account-eyebrow tm-account-kicker">YOUR TRUEMERIT ACCOUNT</p>
   <div class="account-dashboard-head"><div><h1>Hello, <em>{{ customer.full_name.split()|first|default('there', true) }}.</em></h1><p>Track your orders and find your everyday essentials.</p></div><div class="tm-account-signout"><button class="btn btn-outline" type="button" id="account-logout">Sign out</button><p id="logout-feedback" role="status" aria-live="polite"></p></div></div>
+  {% if request.query_params.get('verified') == '1' and customer.email_verified %}
+  <section class="tm-verification-banner" aria-labelledby="verification-confirmed"><div><h2 id="verification-confirmed">Email verified successfully</h2><p>Your account email is confirmed. You can manage your orders, saved products, and account settings here.</p></div><a href="/#shop" class="btn btn-gold tm-account-primary">Continue shopping</a></section>
+  {% endif %}
   <nav class="tm-account-nav" aria-label="Account sections"><a href="#account-orders">Your orders</a><a href="#account-favorites">Saved products</a><a href="#account-settings">Account settings</a></nav>
   <div class="account-dashboard-grid tm-account-overview">
     <section class="account-detail tm-account-profile" aria-labelledby="account-details-title"><p class="tm-account-label">ACCOUNT DETAILS</p><h2 id="account-details-title">{{ customer.full_name }}</h2><p class="tm-account-email">{{ customer.email }}</p><p class="tm-account-member">{% if customer.created_at %}Member since {{ customer.created_at.strftime('%B %Y') }}{% endif %}</p><span class="tm-account-verification{% if customer.email_verified %} is-verified{% endif %}">{% if customer.email_verified %}Email verified{% else %}Email verification pending{% endif %}</span></section>
@@ -31,7 +34,7 @@
 <section class="v6-account-security tm-account-security" id="account-settings" aria-labelledby="security-title">
   <div class="tm-security-intro"><p class="tm-security-kicker">SECURITY / YOUR ACCOUNT</p><h2 id="security-title">Keep your account secure.</h2><p>Manage your password and confirm your account email.</p>
     <div class="tm-security-email" aria-labelledby="security-email-title"><h3 id="security-email-title">Account email</h3><p class="tm-security-email-address">{{ customer.email }}</p><span class="tm-security-email-badge{% if customer.email_verified %} is-verified{% endif %}">{% if customer.email_verified %}Email verified{% else %}Email verification pending{% endif %}</span>
-    {% if customer.email_verified %}<p class="tm-security-email-note">This email address has been confirmed.</p>{% else %}<p class="tm-security-email-note">Use the link in your verification email to confirm this address.</p><button id="resend-verification" type="button" class="tm-security-secondary" disabled>Resend verification email</button><p id="verification-feedback" class="tm-security-feedback" role="status" aria-live="polite" aria-atomic="true"></p><a class="tm-security-refresh" href="/account#account-settings">Refresh verification status</a>{% endif %}
+    {% if customer.email_verified %}<p class="tm-security-email-note">This email address has been confirmed.</p>{% else %}<p class="tm-security-email-note">Use the link in your verification email within 24 hours to confirm this address. Check your spam or junk folder if you cannot find it.</p><button id="resend-verification" type="button" class="tm-security-secondary" disabled>Resend verification email</button><p id="verification-feedback" class="tm-security-feedback" role="status" aria-live="polite" aria-atomic="true"></p><a class="tm-security-refresh" href="/account#account-settings">Refresh verification status</a>{% endif %}
     </div><a class="tm-security-support" href="/information/contact">Contact TrueMerit for help</a>
   </div>
   <div class="tm-security-password"><h3 id="password-form-title">Change password</h3><p class="tm-security-password-note">Use 12–128 characters. After updating, sign in again with your new password on each device.</p>
@@ -70,6 +73,9 @@
 </main>
 {% else %}
 <main class="account-shell"><section class="account-panel"><div class="account-eyebrow">TRUEMERIT CLEANING SUPPLIES / CUSTOMER ACCOUNT</div><h1>Everyday better,<br><em>together.</em></h1><p class="account-lead">Your favorites, your orders, your essentials. {% if account_testing %}Account verification is currently being tested; ordering is not enabled. {% endif %}Sign in or create an account to continue.</p>
+{% if request.query_params.get('verified') == '1' %}
+<div class="tm-verification-signin"><h2>Check your email verification</h2><p>Sign in to view your account's current email verification status.</p></div>
+{% endif %}
 <div class="account-switch" role="tablist" aria-label="Account access"><button role="tab" id="tab-signin" aria-selected="true" class="active" type="button">Sign in</button><button role="tab" id="tab-register" aria-selected="false" type="button">Create account</button></div>
 <form id="customer-signin" class="account-form" method="post" action="/api/account/login" novalidate aria-describedby="account-feedback">
   <p id="login-checkout-note" class="tm-signin-note" hidden>Sign in to return to your checkout. Your bag stays with you.</p>
