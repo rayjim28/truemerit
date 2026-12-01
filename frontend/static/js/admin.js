@@ -19,7 +19,7 @@
     return;
   }
   let products = [], editingId = null, photos = [], busy = false;
-  const names = {overview:['Store overview',"Here's a snapshot of your store."],inventory:['Product inventory','Manage prices, photos, drafts, and quantities.'],orders:['Customer orders','Track what your customers have purchased.'],settings:['Store settings','Control shipping, policies, and contact details.'],launch:['Launch readiness','Review the requirements for a safe public launch.'],bundles:['Bundles & offers','Create kits and set honest promotional prices.'],retention:['Marketing & retention','Manage newsletter signups and demo promotions.'],analytics:['Store insights','Anonymous shopping activity and verified sales.']};
+  const names = {overview:['Store overview',"Here's a snapshot of your store."],inventory:['Product inventory','Manage prices, photos, drafts, and quantities.'],orders:['Customer orders','Track what your customers have purchased.'],settings:['Store settings','Control shipping, policies, and contact details.'],launch:['Launch readiness','Review the requirements for a safe public launch.'],bundles:['Bundles & offers','Create kits and set honest promotional prices.'],retention:['Marketing & retention','Monitor newsletter subscriptions and customer consent.'],analytics:['Store insights','Anonymous shopping activity and verified sales.']};
   function tab(which) {
     if (!names[which]) return;
     document.querySelectorAll('.admin-tab').forEach(el=>el.hidden=el.id!==`tab-${which}`);
@@ -77,28 +77,50 @@
     }catch(err){stats.textContent=err.message;}
   }
   $('refresh-analytics').addEventListener('click',loadAnalytics);
-  async function loadRetention(){
-    try{
-      const [sub,promos]=await Promise.all([api('/api/admin/newsletter'),api('/api/admin/promotions')]);
-      const n=sub.counts;
-      $('newsletter-admin-summary').textContent=`${n.pending} pending · ${n.confirmed} confirmed · ${n.unsubscribed} unsubscribed. Email delivery: ${sub.email_delivery_configured?'configured':'not configured'}.`;
-      $('promotion-list').innerHTML=promos.length?promos.map(p=>`<div class="v73-promo-admin"><strong>${esc(p.code)}</strong><span>${p.percent_off}% off · ${p.active?'Enabled':'Disabled'}</span><button type="button" data-toggle-promo="${p.id}" data-code="${esc(p.code)}" data-percent="${p.percent_off}" data-active="${p.active}">${p.active?'Disable':'Enable'}</button></div>`).join(''):'<p>No promotion codes yet.</p>';
-    }catch(err){$('newsletter-admin-summary').textContent=err.message;}
+  let retentionBusy=false;
+  function retentionStatus(copy,state=''){
+    const el=$('newsletter-admin-summary');el.textContent=copy;el.dataset.state=state;
   }
-  $('promotion-form').addEventListener('submit',async e=>{
-    e.preventDefault();const form=e.target;const button=form.querySelector('[type=submit]');button.disabled=true;
+  async function loadRetention(){
+    if(retentionBusy)return;
+    retentionBusy=true;
+    $('refresh-retention').disabled=true;
+    $('retention-stats').setAttribute('aria-busy','true');
+    retentionStatus('Refreshing subscriber counts…');
     try{
-      await api('/api/admin/promotions',{method:'POST',body:JSON.stringify({code:form.elements.code.value.trim(),percent_off:Number(form.elements.percent_off.value),active:form.elements.active.checked})});
-      form.reset();$('promotion-feedback').textContent='Promotion created.';await loadRetention();
-    }catch(err){$('promotion-feedback').textContent=err.message;}finally{button.disabled=false;}
+      const sub=await api('/api/admin/newsletter');
+      const values=['confirmed','pending','unsubscribed'].map(state=>sub.counts?.[state]);
+      if(values.some(n=>!Number.isSafeInteger(n)||n<0))throw Error('Invalid subscriber counts.');
+      const total=values.reduce((sum,n)=>sum+n,0);
+      const format=n=>n.toLocaleString('en-US');
+      $('retention-total').textContent=format(total);
+      ['confirmed','pending','unsubscribed'].forEach((state,i)=>{
+        $('retention-'+state).textContent=format(values[i]);
+        $('retention-bar-'+state).style.width=(total?values[i]/total*100:0)+'%';
+      });
+      $('retention-breakdown').setAttribute('aria-label',format(values[0])+' confirmed, '+format(values[1])+' pending, '+format(values[2])+' unsubscribed');
+      $('retention-breakdown-note').textContent=total?format(values[0])+' of '+format(total)+' records are currently confirmed.':'No newsletter subscriptions recorded yet.';
+      const delivery=$('retention-delivery-state');
+      delivery.textContent=sub.email_delivery_configured?'SMTP settings detected · delivery unverified':'Email delivery not configured';
+      delivery.dataset.state=sub.email_delivery_configured?'configured':'missing';
+      retentionStatus('Subscriber counts up to date.','success');
+    }catch{
+      ['total','confirmed','pending','unsubscribed'].forEach(state=>$('retention-'+state).textContent='—');
+      ['confirmed','pending','unsubscribed'].forEach(state=>$('retention-bar-'+state).style.width='0%');
+      $('retention-breakdown').setAttribute('aria-label','Subscription data unavailable');
+      $('retention-breakdown-note').textContent='Subscription data unavailable. Refresh to try again.';
+      $('retention-delivery-state').textContent='Configuration unknown';
+      $('retention-delivery-state').dataset.state='unknown';
+      retentionStatus('Unable to load subscriber counts. Please refresh.','error');
+    }finally{
+      retentionBusy=false;$('refresh-retention').disabled=false;$('retention-stats').setAttribute('aria-busy','false');
+    }
+  }
+  $('refresh-retention').addEventListener('click',loadRetention);
+  document.querySelector('[data-retention-settings]').addEventListener('click',()=>{
+    navigation.querySelector('[data-tab="settings"]')?.click();
   });
-  $('promotion-list').addEventListener('click',async e=>{
-    const button=e.target.closest('[data-toggle-promo]');if(!button)return;button.disabled=true;
-    try{
-      await api('/api/admin/promotions/'+button.dataset.togglePromo,{method:'PATCH',body:JSON.stringify({code:button.dataset.code,percent_off:Number(button.dataset.percent),active:button.dataset.active!=='true'})});
-      await loadRetention();
-    }catch(err){alert(err.message);button.disabled=false;}
-  });
+  // Deferred coupon controls remain hidden; do not load or mutate promotion data here.
   let summaryBusy = false;
   async function summary(){
     if (summaryBusy) return;
