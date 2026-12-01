@@ -1,0 +1,53 @@
+/* Store settings only. Keep public policies and other admin tabs unchanged. */
+#tab-settings .admin-section-toolbar{gap:16px;align-items:center}
+#tab-settings .admin-section-toolbar h2{font-size:1.35rem;line-height:1.4}
+#tab-settings .admin-section-toolbar p{font-size:.9rem;line-height:1.6}
+#tab-settings .btn{min-height:44px;border-radius:8px;padding:11px 15px;font-size:.875rem;line-height:1.4;white-space:normal;justify-content:center}
+#tab-settings .tm-settings-notice{padding:15px 18px;margin:0 0 18px;background:#eaf3fc;border:1px solid #c5daed;border-left:3px solid #1153a2;border-radius:8px;color:#345675;font-size:.875rem;line-height:1.65}
+#tab-settings .tm-settings-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+#tab-settings .v6-settings-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;background:#f8fbff;border:1px solid #c5daed;border-radius:12px;padding:18px}
+#tab-settings .tm-settings-section{padding:16px;min-width:0;background:#fff;border:1px solid #c5daed;border-radius:10px}
+#tab-settings .tm-settings-section h3{margin:0 0 10px;padding:0 0 12px;color:#082956;border-color:#d5e3ef;font-size:1.05rem;line-height:1.4}
+#tab-settings .tm-settings-section p{margin:0 0 14px;color:#345675;font-size:.875rem;line-height:1.65}
+#tab-settings .tm-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#tab-settings .tm-settings-fields label{display:grid;align-content:start;gap:7px;min-width:0;font-size:.875rem;line-height:1.5;font-weight:700;color:#345675;letter-spacing:0}
+#tab-settings .tm-settings-fields .wide{grid-column:1/-1}
+#tab-settings .tm-settings-fields input,#tab-settings .tm-settings-fields textarea{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:11px 12px;margin:0;border:1px solid #9dbcd6;border-radius:8px;background:#f8fbff;color:#082956;font-size:1rem;font-weight:400;line-height:1.5}
+#tab-settings .tm-settings-fields textarea{resize:vertical;min-height:130px}
+#tab-settings input::placeholder,#tab-settings textarea::placeholder{color:#526c85;opacity:1}
+#tab-settings .tm-settings-fields input[aria-invalid="true"]{border-color:#982f36;box-shadow:0 0 0 1px #982f36}
+#tab-settings .tm-settings-error{color:#982f36;font-size:.8rem;line-height:1.5;font-weight:500}
+#tab-settings .tm-settings-error:empty{display:none}
+#tab-settings .tm-settings-fields small{font-size:.8rem;color:#345675;text-align:right;font-weight:400}
+#tab-settings .tm-settings-footer{padding-top:12px;border-top:1px solid #c5daed}
+#tab-settings #settings-status,#tab-settings #email-queue-status{margin:0 0 12px;color:#345675;font-size:.875rem;line-height:1.65;overflow-wrap:anywhere}
+#tab-settings #settings-status[data-state="error"],#tab-settings #email-queue-status[data-state="error"]{color:#982f36}
+#tab-settings #settings-status[data-state="success"]{color:#24633c}
+#tab-settings .form-actions{gap:10px;flex-wrap:wrap}
+#tab-settings .form-actions .btn{border:1px solid #9dbcd6}
+#tab-settings #settings-save{background:var(--tm-orange);border-color:var(--tm-orange);color:#082956}
+#tab-settings #settings-save:hover:not(:disabled){background:var(--tm-orange-hover)}
+#tab-settings .tm-settings-email{min-width:0;padding:20px;background:#eaf3fc;border:1px solid #c5daed;border-radius:12px;color:#082956}
+#tab-settings .tm-settings-email-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+#tab-settings .tm-settings-email-head h3{font-size:1.15rem;line-height:1.4;color:#082956;margin:0 0 6px}
+#tab-settings .tm-settings-email-head p,#tab-settings .tm-settings-email-help{margin:0 0 12px;color:#345675;font-size:.875rem;line-height:1.65}
+#tab-settings .tm-settings-email-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+#tab-settings .tm-settings-email-stats>div{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #c5daed;background:#fff;border-radius:9px}
+#tab-settings .tm-settings-email-stats span{color:#345675;font-size:.8rem;font-weight:700}
+#tab-settings .tm-settings-email-stats strong{color:#082956;font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
+#tab-settings .tm-settings-email-recent{display:grid;gap:8px;margin:0 0 16px}
+#tab-settings .tm-settings-email-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px;background:#fff;border:1px solid #c5daed;border-radius:8px;font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
+#tab-settings .tm-settings-email-badge{padding:5px 8px;border-radius:20px;font-weight:700;background:#eaf0f6;color:#345675}
+#tab-settings .tm-settings-email-badge.sent{background:#e0f3e6;color:#24633c}
+#tab-settings .tm-settings-email-badge.other{background:#fbe9e9;color:#982f36}
+#tab-settings button:disabled{opacity:.55;cursor:not-allowed}
+#tab-settings :is(button,input,textarea):focus-visible{outline:3px solid #1153a2;outline-offset:2px}
+@media(max-width:1250px){#tab-settings .tm-settings-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ #tab-settings .tm-settings-fields{grid-template-columns:minmax(0,1fr)}
+ #tab-settings .admin-section-toolbar{flex-wrap:wrap}
+ #tab-settings .v6-settings-form,#tab-settings .tm-settings-email{padding:14px}
+ #tab-settings .tm-settings-section{padding:12px}
+ #tab-settings .form-actions .btn{flex:1;min-width:0}
+}
+@media(max-width:360px){#tab-settings .tm-settings-email-stats{grid-template-columns:1fr}}
