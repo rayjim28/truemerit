@@ -156,24 +156,74 @@
     signin.addEventListener('submit', e => {e.preventDefault();return send(signin, '/api/account/login');});
     register.addEventListener('submit', e => {e.preventDefault();return send(register, '/api/account/register');});
   }
-  if ($('forgot-open')) $('forgot-open').addEventListener('click',()=>{
-    if (authBusy) return;
-    signin.hidden=true;register.hidden=true;forgot.hidden=false;
-    clearLoginErrors();hidePassword();
-    $('forgot-email').value=loginEmail.value;
-    $('forgot-email').focus();
-    showFeedback('Enter your account email to request a password reset link.');
-  });
-  if ($('forgot-back')) $('forgot-back').addEventListener('click',()=>{
-    changeTab(false);loginEmail.focus();
-  });
-  if (forgot) forgot.addEventListener('submit',async e=>{e.preventDefault();
-    if(authBusy)return;
-    const btn=e.target.querySelector('[type=submit]');btn.disabled=true;authBusy=true;
-    try{const r=await fetch('/api/account/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('forgot-email').value})});
-      const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to request reset.');showFeedback(d.message,'success');
-    }catch(err){showFeedback(err.message,'error')}finally{btn.disabled=false;authBusy=false;}
-  });
+  if (forgot) {
+    const email = $('forgot-email');
+    const button = $('forgot-submit');
+    const label = $('forgot-submit-label');
+    const result = $('forgot-result');
+    function resetRecovery() {
+      result.hidden = true;
+      button.hidden = false;
+      email.readOnly = false;
+      setLoginError(email, '');
+      showFeedback('');
+    }
+    email.addEventListener('input', () => setLoginError(email, ''));
+    $('forgot-open').addEventListener('click', () => {
+      if (authBusy) return;
+      signin.hidden = true; register.hidden = true; forgot.hidden = false;
+      clearLoginErrors(); hidePassword(); resetRecovery();
+      email.value = loginEmail.value;
+      email.focus();
+    });
+    $('forgot-back').addEventListener('click', () => {
+      if (authBusy) return;
+      resetRecovery(); changeTab(false); loginEmail.focus();
+    });
+    $('forgot-retry').addEventListener('click', () => {
+      if (authBusy) return;
+      resetRecovery(); email.focus();
+    });
+    forgot.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (authBusy || !result.hidden) return;
+      showFeedback('');
+      const address = email.value.trim();
+      const error = !address ? 'Enter your account email address.' :
+        address.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? 'Enter a valid email address.' : '';
+      setLoginError(email, error);
+      if (error) { email.focus(); return; }
+      authBusy = true;
+      button.disabled = true;
+      email.readOnly = true;
+      label.textContent = 'Requesting link…';
+      forgot.setAttribute('aria-busy', 'true');
+      showFeedback('Requesting password reset instructions…', 'loading');
+      try {
+        const response = await fetch('/api/account/forgot-password', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: address})
+        });
+        if (!response.ok) {
+          showFeedback(response.status === 429 ? 'Too many requests. Please try again later.' : 'Unable to request a reset link right now. Please try again.', 'error');
+          return;
+        }
+        const data = await response.json();
+        if (!data.ok) throw Error('Unexpected response');
+        showFeedback('');
+        result.hidden = false;
+        button.hidden = true;
+        $('forgot-result-title').focus();
+      } catch {
+        showFeedback('Unable to complete your request. Please try again.', 'error');
+      } finally {
+        authBusy = false;
+        button.disabled = false;
+        email.readOnly = !result.hidden;
+        label.textContent = 'Send reset link';
+        forgot.setAttribute('aria-busy', 'false');
+      }
+    });
+  }
   const reorderButtons = [...document.querySelectorAll('[data-buy-again]')];
   let reorderBusy = false;
   reorderButtons.forEach(button => {
