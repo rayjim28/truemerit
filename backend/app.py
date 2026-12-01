@@ -135,7 +135,7 @@ async def protect_private_pages(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['Referrer-Policy'] = ('no-referrer' if path == '/success' or path.startswith(
+    response.headers['Referrer-Policy'] = ('no-referrer' if path in ('/success', '/account/verify', '/account/reset') or path.startswith(
         ('/guest/orders/', '/demo-order/')) else 'strict-origin-when-cross-origin')
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
@@ -659,16 +659,25 @@ def reset_password(payload: ResetPasswordInput, request: Request):
 
 @app.get('/account/verify')
 def verify_customer_email(request: Request, token: str = ''):
-    claims=read_email_token(token,'verify',86400)
+    # Keep signed-token validation and staging restrictions unchanged.
+    def unavailable(status):
+        return templates.TemplateResponse(request, 'verify_email.html', {
+            'unavailable': status == 503
+        }, status_code=status, headers={'Cache-Control': 'no-store, private'})
+
+    try:
+        claims = read_email_token(token, 'verify', 86400)
+    except HTTPException as exc:
+        return unavailable(exc.status_code)
     with SessionLocal() as db:
-        customer=db.get(Customer,claims['id'])
-        if not customer or not customer.active or customer.session_version!=claims['version']:
-            raise HTTPException(400, 'Email verification link is invalid.')
+        customer = db.get(Customer, claims['id'])
+        if not customer or not customer.active or customer.session_version != claims['version']:
+            return unavailable(400)
         if account_testing_preview() and customer.email != preview_test_email():
-            raise HTTPException(403, 'Email verification is limited to the authorized test account.')
-        customer.email_verified=True
+            return unavailable(403)
+        customer.email_verified = True
         db.commit()
-    return RedirectResponse('/account?verified=1',status_code=303)
+    return RedirectResponse('/account?verified=1', status_code=303)
 
 @app.post('/api/account/resend-verification')
 def resend_verification(request: Request):
