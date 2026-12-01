@@ -925,24 +925,41 @@ def test_v73_newsletter_confirmation_and_unsubscribe(authenticated):
     email='odjconfirm-'+uuid.uuid4().hex[:8]+'@example.net'
     assert authenticated.post('/api/newsletter/subscribe',json={'email':email,'consent':True}).status_code==200
     token=main.newsletter_url(email,'confirm')
-    assert authenticated.get('/newsletter/confirm?token='+token).status_code==200
+    page=authenticated.get('/newsletter/confirm?token='+token)
+    assert page.status_code==200 and 'Confirm subscription' in page.text
+    assert page.headers['Referrer-Policy']=='no-referrer'
     with SessionLocal() as db:
         assert db.query(NewsletterSubscriber).filter_by(email=email).one().status=='pending'
-    assert authenticated.post('/newsletter/confirm',data={'token':token}).status_code==200
+    page=authenticated.post('/newsletter/confirm',data={'token':token})
+    assert page.status_code==200 and 'Your subscription is confirmed' in page.text
     with SessionLocal() as db:
         assert db.query(NewsletterSubscriber).filter_by(email=email).one().status=='confirmed'
         assert db.query(EmailOutbox).filter_by(recipient=email,kind='welcome_newsletter').count()==1
     token=main.newsletter_url(email,'unsubscribe')
-    assert authenticated.get('/newsletter/unsubscribe?token='+token).status_code==200
+    page=authenticated.get('/newsletter/unsubscribe?token='+token)
+    assert page.status_code==200 and 'Keep my subscription' in page.text
     with SessionLocal() as db:
         assert db.query(NewsletterSubscriber).filter_by(email=email).one().status=='confirmed'
-    assert authenticated.post('/newsletter/unsubscribe',data={'token':token}).status_code==200
+    page=authenticated.post('/newsletter/unsubscribe',data={'token':token})
+    assert page.status_code==200 and 'Your email preferences are updated' in page.text
     with SessionLocal() as db:
         assert db.query(NewsletterSubscriber).filter_by(email=email).one().status=='unsubscribed'
         assert db.query(EmailOutbox).filter_by(recipient=email,kind='welcome_newsletter').one().status=='cancelled'
     # Old confirmation cannot reinstate a revoked opt-in.
     assert authenticated.post('/newsletter/confirm',data={'token':main.newsletter_url(email,'confirm')}).status_code==400
 
+
+
+def test_newsletter_invalid_links_are_branded(authenticated):
+    for action in ('confirm', 'unsubscribe'):
+        url='/newsletter/'+action
+        for response in (authenticated.get(url,params={'token':'invalid-preview-token'}),
+                         authenticated.post(url,data={'token':'invalid-preview-token'})):
+            assert response.status_code==400
+            assert 'This link is invalid or expired' in response.text
+            assert 'invalid-preview-token' not in response.text
+            assert 'no-store' in response.headers['Cache-Control']
+            assert response.headers['Referrer-Policy']=='no-referrer'
 
 def test_v73_favorites_are_private_and_only_available_catalog_items(authenticated):
     pid=create_item(authenticated,'ODJ favorite mop',stock=7)
