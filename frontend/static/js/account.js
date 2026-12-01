@@ -6,47 +6,131 @@
   const feedback = $('account-feedback');
   const selected = new URLSearchParams(location.search);
   const afterAuth = selected.get('next') === 'checkout' ? '/checkout' : '/account';
+  const loginEmail = $('login-email');
+  const loginPassword = $('login-password');
+  const loginVisibility = $('login-visibility');
+  const loginLabel = $('login-submit-label');
+  const forgot = $('forgot-form');
+  let authBusy = false;
+  function showFeedback(message, state = '') {
+    feedback.textContent = message;
+    feedback.dataset.state = state;
+  }
+  function setLoginError(field, message) {
+    field.setAttribute('aria-invalid', String(Boolean(message)));
+    $(field.id + '-error').textContent = message;
+  }
+  function clearLoginErrors() {
+    setLoginError(loginEmail, '');
+    setLoginError(loginPassword, '');
+  }
+  function hidePassword() {
+    loginPassword.type = 'password';
+    loginVisibility.textContent = 'Show';
+    loginVisibility.setAttribute('aria-pressed', 'false');
+  }
   function changeTab(toRegister) {
+    if (authBusy) return;
     signin.hidden = toRegister;
     register.hidden = !toRegister;
+    if (forgot) forgot.hidden = true;
     $('tab-signin').classList.toggle('active', !toRegister);
     $('tab-register').classList.toggle('active', toRegister);
     $('tab-signin').setAttribute('aria-selected', String(!toRegister));
     $('tab-register').setAttribute('aria-selected', String(toRegister));
-    feedback.textContent = '';
+    clearLoginErrors();
+    hidePassword();
+    showFeedback('');
   }
   if (signin && register) {
+    const checkout = afterAuth === '/checkout';
+    const checkoutNote = $('login-checkout-note');
+    checkoutNote.hidden = !checkout;
+    const defaultLabel = checkout ? 'Sign in and continue to checkout' : 'Sign in';
+    loginLabel.textContent = defaultLabel;
+    loginVisibility.hidden = false;
+    loginVisibility.addEventListener('click', () => {
+      const visible = loginPassword.type === 'password';
+      loginPassword.type = visible ? 'text' : 'password';
+      loginVisibility.textContent = visible ? 'Hide' : 'Show';
+      loginVisibility.setAttribute('aria-pressed', String(visible));
+    });
+    loginEmail.addEventListener('input', () => setLoginError(loginEmail, ''));
+    loginPassword.addEventListener('input', () => setLoginError(loginPassword, ''));
     $('tab-signin').addEventListener('click', () => changeTab(false));
     $('tab-register').addEventListener('click', () => changeTab(true));
     if (selected.get('mode') === 'register') changeTab(true);
     async function send(form, endpoint) {
+      if (authBusy) return;
       const button = form.querySelector('button[type="submit"]');
+      const signingIn = form === signin;
       const data = Object.fromEntries(new FormData(form).entries());
-      if (form === register && data.password !== $('register-confirm').value) {
-        feedback.textContent = 'Passwords do not match.'; return;
+      showFeedback('');
+      if (signingIn) {
+        clearLoginErrors();
+        const emailError = !loginEmail.value.trim() ? 'Enter your email address.' :
+          loginEmail.validity.typeMismatch ? 'Enter a valid email address.' : '';
+        const passwordError = !loginPassword.value ? 'Enter your password.' : '';
+        setLoginError(loginEmail, emailError);
+        setLoginError(loginPassword, passwordError);
+        if (emailError || passwordError) {
+          (emailError ? loginEmail : loginPassword).focus();
+          return;
+        }
+      } else if (data.password !== $('register-confirm').value) {
+        showFeedback('Passwords do not match.', 'error'); return;
       }
+      authBusy = true;
       button.disabled = true;
-      feedback.textContent = '';
+      form.setAttribute('aria-busy', 'true');
+      if (signingIn) loginLabel.textContent = 'Signing in…';
+      showFeedback(signingIn ? 'Signing in…' : 'Creating your account…', 'loading');
+      let navigating = false;
       try {
         const response = await fetch(endpoint, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
         const result = await response.json();
-        if (!response.ok) throw Error(typeof result.detail === 'string' ? result.detail : 'Check your information and try again.');
+        if (!response.ok) {
+          const message = signingIn && [400, 401, 403].includes(response.status)
+            ? 'Unable to sign in. Check your email and password and try again.'
+            : signingIn && response.status === 429 ? 'Too many attempts. Please try again later.'
+            : signingIn ? 'Unable to sign in right now. Please try again.'
+            : typeof result.detail === 'string' ? result.detail : 'Check your information and try again.';
+          showFeedback(message, 'error');
+          return;
+        }
         location.assign(afterAuth);
-      } catch (e) {
-        feedback.textContent = e.message || 'Unable to sign in right now.';
-        button.disabled = false;
+        navigating = true;
+      } catch {
+        showFeedback('Unable to connect right now. Please try again.', 'error');
+      } finally {
+        if (!navigating) {
+          authBusy = false;
+          button.disabled = false;
+          form.setAttribute('aria-busy', 'false');
+          if (signingIn) loginLabel.textContent = defaultLabel;
+        }
       }
     }
-    signin.addEventListener('submit', e => {e.preventDefault();send(signin, '/api/account/login');});
-    register.addEventListener('submit', e => {e.preventDefault();send(register, '/api/account/register');});
+    signin.addEventListener('submit', e => {e.preventDefault();return send(signin, '/api/account/login');});
+    register.addEventListener('submit', e => {e.preventDefault();return send(register, '/api/account/register');});
   }
-  if ($('forgot-open')) $('forgot-open').addEventListener('click',()=>{signin.hidden=true;register.hidden=true;$('forgot-form').hidden=false;feedback.textContent='Enter your account email to request a password reset link.';});
-  if ($('forgot-back')) $('forgot-back').addEventListener('click',()=>{$('forgot-form').hidden=true;signin.hidden=false;feedback.textContent='';});
-  if ($('forgot-form')) $('forgot-form').addEventListener('submit',async e=>{e.preventDefault();
-    const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+  if ($('forgot-open')) $('forgot-open').addEventListener('click',()=>{
+    if (authBusy) return;
+    signin.hidden=true;register.hidden=true;forgot.hidden=false;
+    clearLoginErrors();hidePassword();
+    $('forgot-email').value=loginEmail.value;
+    $('forgot-email').focus();
+    showFeedback('Enter your account email to request a password reset link.');
+  });
+  if ($('forgot-back')) $('forgot-back').addEventListener('click',()=>{
+    changeTab(false);loginEmail.focus();
+  });
+  if (forgot) forgot.addEventListener('submit',async e=>{e.preventDefault();
+    if(authBusy)return;
+    const btn=e.target.querySelector('[type=submit]');btn.disabled=true;authBusy=true;
     try{const r=await fetch('/api/account/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('forgot-email').value})});
-      const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to request reset.');feedback.textContent=d.message;
-    }catch(err){feedback.textContent=err.message}finally{btn.disabled=false;}
+      const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to request reset.');showFeedback(d.message,'success');
+    }catch(err){showFeedback(err.message,'error')}finally{btn.disabled=false;authBusy=false;}
   });
   const reorderButtons = [...document.querySelectorAll('[data-buy-again]')];
   let reorderBusy = false;
