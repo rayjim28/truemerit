@@ -27,6 +27,7 @@
   function hidePassword() {
     loginPassword.type = 'password';
     loginVisibility.textContent = 'Show';
+    loginVisibility.setAttribute('aria-label', 'Show password');
     loginVisibility.setAttribute('aria-pressed', 'false');
   }
   function changeTab(toRegister) {
@@ -53,6 +54,7 @@
       const visible = loginPassword.type === 'password';
       loginPassword.type = visible ? 'text' : 'password';
       loginVisibility.textContent = visible ? 'Hide' : 'Show';
+      loginVisibility.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
       loginVisibility.setAttribute('aria-pressed', String(visible));
     });
     loginEmail.addEventListener('input', () => setLoginError(loginEmail, ''));
