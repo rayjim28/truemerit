@@ -1444,22 +1444,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .account-shell .account-switch{gap:6px;padding:4px;border:1px solid #537399;border-radius:10px;margin:0 0 22px;max-width:510px}
 .account-shell .account-switch button{flex:1;min-width:0;min-height:48px;padding:10px 12px;border:0;border-radius:7px;color:#e0ebf6;font-size:.95rem;line-height:1.4}
 .account-shell .account-switch button.active{background:#eaf2fb;color:#123557;border:0}
-#customer-signin{gap:8px;min-width:0}
-#customer-signin label{color:#e5eef8;letter-spacing:0;font-size:.95rem;line-height:1.5;margin-top:12px}
-#customer-signin input{box-sizing:border-box;width:100%;min-width:0;min-height:52px;padding:14px 15px;border:1px solid #7291b4;border-radius:8px;font-size:1rem;line-height:1.5;color:#fff;background:#10365f}
-#customer-signin input::placeholder{color:#afc3d9;opacity:1}
-#customer-signin input[aria-invalid="true"]{border-color:#ffb5a3}
-#customer-signin .tm-signin-password{display:flex;position:relative;min-width:0}
-#customer-signin .tm-signin-password input{padding-right:82px}
-#login-visibility{position:absolute;right:6px;top:4px;bottom:4px;min-width:64px;min-height:44px;padding:8px;border:0;border-radius:6px;background:transparent;color:#f4f8fc;font-size:.875rem;font-weight:750;cursor:pointer}
-#login-visibility:hover{background:#234c75}
-#customer-signin .tm-signin-error{font-size:.875rem;line-height:1.5;color:#ffb9aa;overflow-wrap:anywhere}
-#customer-signin .tm-signin-error:empty{display:none}
-#customer-signin .tm-signin-note{margin:0 0 8px;padding:12px 14px;border:1px solid #6389b2;border-radius:8px;background:#123e6b;color:#e8f2fc;font-size:.95rem;line-height:1.6}
-#customer-signin .btn{min-height:52px;padding:14px 18px;border-radius:8px;gap:12px;font-size:1rem;line-height:1.4;font-weight:800;text-align:left;white-space:normal;color:#082956;background:var(--tm-orange)}
-#customer-signin .btn:hover:not(:disabled){background:var(--tm-orange-hover)}
-#customer-signin .btn:disabled{background:#d4e2ee;color:#325a7b;cursor:wait}
-#customer-signin .v6-forgot-btn{min-height:44px;font-size:.95rem;line-height:1.5;color:#f6bc8e;text-underline-offset:3px}
+:is(#customer-signin,#customer-register){gap:8px;min-width:0}
+:is(#customer-signin,#customer-register) label{color:#e5eef8;letter-spacing:0;font-size:.95rem;line-height:1.5;margin-top:12px}
+:is(#customer-signin,#customer-register) input{box-sizing:border-box;width:100%;min-width:0;min-height:52px;padding:14px 15px;border:1px solid #7291b4;border-radius:8px;font-size:1rem;line-height:1.5;color:#fff;background:#10365f}
+:is(#customer-signin,#customer-register) input::placeholder{color:#afc3d9;opacity:1}
+:is(#customer-signin,#customer-register) input[aria-invalid="true"]{border-color:#ffb5a3}
+:is(#customer-signin,#customer-register) .tm-signin-password{display:flex;position:relative;min-width:0}
+:is(#customer-signin,#customer-register) .tm-signin-password input{padding-right:82px}
+:is(#login-visibility,#register-visibility){position:absolute;right:6px;top:4px;bottom:4px;min-width:64px;min-height:44px;padding:8px;border:0;border-radius:6px;background:transparent;color:#f4f8fc;font-size:.875rem;font-weight:750;cursor:pointer}
+:is(#login-visibility,#register-visibility):hover{background:#234c75}
+:is(#customer-signin,#customer-register) .tm-signin-error{font-size:.875rem;line-height:1.5;color:#ffb9aa;overflow-wrap:anywhere}
+:is(#customer-signin,#customer-register) .tm-signin-error:empty{display:none}
+:is(#customer-signin,#customer-register) .tm-signin-note{margin:0 0 8px;padding:12px 14px;border:1px solid #6389b2;border-radius:8px;background:#123e6b;color:#e8f2fc;font-size:.95rem;line-height:1.6}
+:is(#customer-signin,#customer-register) .btn{min-height:52px;padding:14px 18px;border-radius:8px;gap:12px;font-size:1rem;line-height:1.4;font-weight:800;text-align:left;white-space:normal;color:#082956;background:var(--tm-orange)}
+:is(#customer-signin,#customer-register) .btn:hover:not(:disabled){background:var(--tm-orange-hover)}
+:is(#customer-signin,#customer-register) .btn:disabled{background:#d4e2ee;color:#325a7b;cursor:wait}
+:is(#customer-signin,#customer-register) .v6-forgot-btn{min-height:44px;font-size:.95rem;line-height:1.5;color:#f6bc8e;text-underline-offset:3px}
 .account-shell .account-feedback{max-width:510px;padding:12px 14px;margin:12px 0 0;border-radius:8px;background:#163d65;color:#edf5fc;font-size:.95rem;line-height:1.6;overflow-wrap:anywhere}
 .account-shell .account-feedback:empty{display:none}
 .account-shell .account-feedback[data-state="error"]{background:#512a30;color:#ffd3c6}
@@ -1470,3 +1470,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .account-body:not(.tm-account-signed-in) :is(button,a,input):focus-visible{outline:3px solid #9acbff;outline-offset:3px}
 @media(max-width:750px){.account-shell .account-panel{justify-content:flex-start;min-height:calc(100vh - 69px);padding:32px clamp(16px,5vw,36px)}.account-body:not(.tm-account-signed-in) .account-back{padding:8px 12px;font-size:.8rem}.account-shell .account-panel h1{font-size:clamp(2.1rem,8vw,3rem)}}
 @media(max-width:360px){.account-body:not(.tm-account-signed-in) .account-header .tm-brand-logo{width:145px;height:auto}.account-shell .account-switch button{padding:8px;font-size:.875rem}}
+
+/* Create account: use the same controls as sign-in. */
+#customer-register .tm-register-intro{margin:0 0 4px}
+#customer-register .tm-register-intro h2{font-size:1.4rem;line-height:1.3;color:#fff;margin:0 0 8px;letter-spacing:-.02em}
+#customer-register .tm-register-intro p,#customer-register .tm-register-hint{font-size:.875rem;line-height:1.6;color:#c0d2e4;margin:0}
+#customer-register .tm-register-hint:last-of-type{margin-top:8px}
+#customer-register .btn{margin-top:8px}
+@media(max-width:450px){#customer-register .tm-register-intro h2{font-size:1.25rem}}
