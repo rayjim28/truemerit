@@ -1,10 +1,45 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrueMerit / Store Management</title><link rel="stylesheet" href="/static/style.css?v=launch-11"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/tm-bulk-form.css?v=orange-unified-2">
+{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=1">{% endif %}
 </head><body class="admin-body">
 {% if not authenticated %}
 <div class="login-shell"><div class="login-panel"><a href="/" class="brand"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><div class="login-kicker">ADMIN ACCESS / AUTHORIZED ONLY</div><h1>Welcome<br><em>back.</em></h1><p>Manage products, track your orders, and keep your storefront running smoothly.</p><form id="login-form"><label for="admin-password">ADMIN PASSWORD</label><input id="admin-password" type="password" required placeholder="Enter your password" autocomplete="current-password"><button class="btn btn-gold" type="submit">Sign in to dashboard <span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button><div class="form-status" id="login-status" role="status"></div></form><p class="admin-login-help">This area is for authorized store owners only. Need access restored? Contact the store administrator.</p><a class="return-store" href="/">← Return to storefront</a></div><div class="login-visual"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies logo"><span>OPERATIONS, MADE SIMPLE.</span></div></div>
 {% else %}
-<div class="admin-layout"><aside class="admin-sidebar"><a href="/" class="brand"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><div class="sidebar-title">WORKSPACE</div><button class="side-nav selected" data-tab="overview">◈ &nbsp; Overview</button><button class="side-nav" data-tab="inventory">▦ &nbsp; Inventory</button><button class="side-nav" data-tab="bundles">✧ &nbsp; Bundles & Offers</button><button class="side-nav" data-tab="orders">▤ &nbsp; Orders</button><button class="side-nav" data-tab="analytics">▥ &nbsp; Analytics</button><button class="side-nav" data-tab="retention">♡ &nbsp; Marketing & retention</button><button class="side-nav" data-tab="settings">⚙ &nbsp; Store settings</button><button class="side-nav" data-tab="launch">◎ &nbsp; Launch checklist</button><div class="sidebar-bottom"><a href="/" target="_blank"><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg> &nbsp; View storefront</a><button id="logout">⎋ &nbsp; Sign out</button></div></aside><main class="admin-main"><div class="admin-header"><div><div class="admin-breadcrumb">TRUEMERIT CLEANING SUPPLIES <span>/ STORE MANAGEMENT</span></div><h1 id="tab-title">Good to see you.</h1><p id="tab-subtitle">Here's a snapshot of your store.</p></div><div class="admin-user-dot">TM</div></div>
-<section id="tab-overview" class="admin-tab"><div class="stat-grid"><div class="stat-card"><span>PRODUCT LISTINGS</span><strong id="stat-products">—</strong><small>Listed in your database</small></div><div class="stat-card"><span>ORDERS PLACED</span><strong id="stat-orders">—</strong><small>All statuses</small></div><div class="stat-card"><span>CONFIRMED REVENUE</span><strong id="stat-revenue">—</strong><small>Paid orders, incl. flat shipping</small></div><div class="stat-card"><span>AVAILABLE UNITS</span><strong id="stat-stock">—</strong><small>Active product stock</small></div></div><div class="admin-welcome"><div><div class="section-kicker gold">YOUR STORE, YOUR CONTROL</div><h2>Manage the details.<br><em>We'll handle the storefront.</em></h2><p>Add products, update pricing and inventory, and review orders—all from one simple dashboard.</p><p class="v5-demo-caption">Checkout mode: <strong>{{checkout_mode|upper}}</strong>{% if checkout_mode == "demo" %} · Simulated orders only. No money is collected.{% endif %}</p><button class="btn btn-gold" id="overview-add">+ Add a new product</button></div><img src="/static/images/truemerit-logo.svg" alt="TrueMerit cleaning essentials"></div></section>
+<div class="admin-layout tm-admin-workspace">
+<aside class="admin-sidebar" aria-label="Store administration">
+  <div class="tm-admin-sidebar-head"><a href="/" class="brand"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><button id="admin-menu-toggle" type="button" aria-controls="admin-navigation" aria-expanded="false" hidden>Menu <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+  <nav id="admin-navigation" aria-label="Workspace sections">
+    <div class="sidebar-title">WORKSPACE</div>
+    <button type="button" class="side-nav selected" data-tab="overview" aria-current="page">Overview</button>
+    <button type="button" class="side-nav" data-tab="inventory">Inventory</button>
+    <button type="button" class="side-nav" data-tab="bundles">Bundles &amp; offers</button>
+    <button type="button" class="side-nav" data-tab="orders">Orders</button>
+    <button type="button" class="side-nav" data-tab="analytics">Analytics</button>
+    <button type="button" class="side-nav" data-tab="retention">Marketing &amp; retention</button>
+    <button type="button" class="side-nav" data-tab="settings">Store settings</button>
+    <button type="button" class="side-nav" data-tab="launch">Launch checklist</button>
+  </nav>
+  <div class="sidebar-bottom"><a href="/" target="_blank" rel="noopener">View storefront <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a><button type="button" id="logout">Sign out</button><p id="admin-logout-feedback" role="status"></p></div>
+</aside>
+<main class="admin-main" id="admin-main">
+  <div class="admin-header"><div><div class="admin-breadcrumb">TRUEMERIT <span>/ STORE MANAGEMENT</span></div><h1 id="tab-title" tabindex="-1">Store overview</h1><p id="tab-subtitle">Here's a snapshot of your store.</p></div><div class="admin-user-dot" aria-hidden="true">TM</div></div>
+  <section id="tab-overview" class="admin-tab" aria-label="Store overview">
+    <div class="tm-overview-heading"><div><h2>Store at a glance</h2><p>All-time totals from your store records.</p></div><button type="button" class="btn btn-outline" id="refresh-summary">Refresh summary</button></div>
+    <p id="summary-feedback" role="status" aria-live="polite"></p>
+    <div class="stat-grid" id="summary-metrics">
+      <div class="stat-card"><span>Product listings</span><strong id="stat-products">—</strong><small>All product records, including drafts</small></div>
+      <div class="stat-card"><span>Orders placed</span><strong id="stat-orders">—</strong><small id="stat-order-note">All statuses, including demo orders</small></div>
+      <div class="stat-card"><span>Net payments recorded</span><strong id="stat-revenue">—</strong><small>Paid totals less refunds; not profit</small></div>
+      <div class="stat-card"><span>Available units</span><strong id="stat-stock">—</strong><small>Stock of active products</small></div>
+    </div>
+    <div class="admin-welcome"><div><div class="section-kicker gold">YOUR STORE, YOUR CONTROL</div><h2>Keep your store <em>moving.</em></h2><p>Manage products, fulfill orders and review your store's performance from one workspace.</p><p class="v5-demo-caption">Checkout mode: <strong>{{checkout_mode|upper}}</strong>{% if checkout_mode == "demo" %} · Simulated orders only. No money is collected.{% else %} · Payment provider mode; public availability is controlled separately.{% endif %}</p><button type="button" class="btn btn-gold" id="overview-add">+ Add a new product</button></div><img src="/static/images/truemerit-logo.svg" alt="" aria-hidden="true"></div>
+    <div class="tm-overview-heading tm-quick-heading"><div><h2>Quick actions</h2><p>Jump to the tasks you use most.</p></div></div>
+    <div class="tm-admin-quick-actions">
+      <button type="button" data-admin-jump="inventory"><strong>Manage inventory</strong><span>Prices, quantities and listings</span></button>
+      <button type="button" data-admin-jump="orders"><strong>Review orders</strong><span>Payments and fulfillment</span></button>
+      <button type="button" data-admin-jump="wholesale"><strong>Wholesale inquiries</strong><span>Review bulk pricing requests</span></button>
+      <button type="button" data-admin-jump="launch"><strong>Launch checklist</strong><span>Review checkout readiness</span></button>
+    </div>
+  </section>
 <section id="tab-analytics" class="admin-tab" hidden>
  <div class="admin-section-toolbar"><div><h2>Store insights</h2><p>Last 30 days · anonymous shopping interactions and verified orders.</p></div><button type="button" class="btn btn-outline" id="refresh-analytics">Refresh insights</button></div>
  <div class="v74-stats" id="v74-analytics-stats" aria-live="polite">Loading insights…</div>
@@ -88,5 +123,5 @@
  </div>
 </div>
 {% endif %}
-<script src="/static/js/admin.js?v=wholesale-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=reply-1" defer></script>
+<script src="/static/js/admin.js?v=overview-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=overview-1" defer></script>
 </body></html>
