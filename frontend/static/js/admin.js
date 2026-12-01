@@ -125,15 +125,64 @@
     }
   }
   $('refresh-summary').addEventListener('click',summary);
-  async function loadProducts() {
-    try {
-      products=await api('/api/admin/products');
-      $('inventory-body').innerHTML=products.length ? products.map(p => {
-        const state=p.active?'Live':p.price_cents===0?'Draft':'Hidden';
-        return `<tr><td><div class="admin-product"><img src="${esc(p.image_url||'/static/images/default.svg')}" alt=""><div><strong>${esc(p.name)}</strong><span>${esc(p.category)}${p.sku?' · '+esc(p.sku):''}</span></div></div></td><td><strong>${p.price_cents?money(p.price_cents):'<span class="no-price">Not set</span>'}</strong></td><td><div class="stock-control"><button data-adjust="${p.id}" data-change="-1" aria-label="Subtract one" ${p.stock===0?'disabled':''}>−</button><span>${p.stock}</span><button data-adjust="${p.id}" data-change="1" aria-label="Add one">+</button></div>${p.stock<5?'<small class="low-stock">Low stock</small>':''}</td><td><span class="status-pill ${p.active?'':'off'}">${state}</span></td><td><div class="catalog-manage-actions"><button class="edit-action" data-edit="${p.id}">Edit <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></button>${p.active?`<button class="archive-action" data-archive="${p.id}" title="Hide this product from customers">Archive</button>`:`<button class="archive-action" data-delete="${p.id}" title="Permanently remove an unpublished product with no orders">Delete</button>`}</div></td></tr>`;
-      }).join('') : '<tr><td colspan="5" class="empty-admin">No products yet. Click Add product to create your first draft.</td></tr>';
-    } catch(err){$('inventory-body').innerHTML=`<tr><td colspan="5" class="empty-admin">${esc(err.message)}</td></tr>`;}
+  let inventoryBusy = false, inventoryLoading = false, inventoryReady = false;
+  const inventoryNumber = value => new Intl.NumberFormat('en-US').format(value);
+  const inventoryState = p => p.active ? 'live' : p.price_cents === 0 ? 'draft' : 'hidden';
+  function inventoryFeedback(copy, state = '') {
+    const el = $('inventory-feedback');
+    el.textContent = copy; el.dataset.state = state;
   }
+  function inventoryControls() {
+    const locked = inventoryBusy || inventoryLoading;
+    $('inventory-refresh').disabled = locked;
+    $('inventory-table-wrap').setAttribute('aria-busy', String(locked));
+    $('inventory-body').querySelectorAll('button').forEach(button => {
+      button.disabled = locked || button.dataset.unavailable === 'true';
+    });
+  }
+  function renderInventory() {
+    if (!inventoryReady) return;
+    const search = $('inventory-search').value.trim().toLowerCase();
+    const filter = $('inventory-filter').value;
+    const shown = products.filter(p => {
+      const matches = [p.name, p.category, p.sku].some(value => String(value ?? '').toLowerCase().includes(search));
+      const state = inventoryState(p);
+      return matches && (filter === 'all' || filter === state || (filter === 'low' && p.stock < 5) || (filter === 'out' && p.stock === 0));
+    });
+    $('inventory-count').textContent = inventoryNumber(shown.length) + ' of ' + inventoryNumber(products.length) + ' products';
+    $('inventory-body').innerHTML = shown.length ? shown.map(p => {
+      const state = inventoryState(p);
+      const name = esc(p.name), id = esc(p.id);
+      const stockNote = p.stock === 0 ? '<small class="tm-inventory-stock-note out">Out of stock</small>' : p.stock < 5 ? '<small class="tm-inventory-stock-note low">Low stock</small>' : '';
+      return `<tr data-inventory-id="${id}"><td data-label="Product"><div class="admin-product"><img src="${esc(p.image_url || '/static/images/default.svg')}" alt="" loading="lazy"><div><strong>${name}</strong><span>${esc(p.category)}${p.sku ? ' · ' + esc(p.sku) : ''}</span></div></div></td><td data-label="Price"><strong>${p.price_cents ? money(p.price_cents) : '<span class="no-price">Not set</span>'}</strong></td><td data-label="In stock"><div class="stock-control"><button type="button" data-adjust="${id}" data-change="-1" aria-label="Subtract one unit from ${name}" data-unavailable="${p.stock === 0}">−</button><span aria-label="Stock quantity">${inventoryNumber(p.stock)}</span><button type="button" data-adjust="${id}" data-change="1" aria-label="Add one unit to ${name}">+</button></div>${stockNote}</td><td data-label="Status"><span class="status-pill tm-inventory-state ${state}">${state === 'live' ? 'Live' : state === 'draft' ? 'Draft' : 'Hidden'}</span></td><td data-label="Manage"><div class="catalog-manage-actions"><button type="button" class="edit-action" data-edit="${id}">Edit</button>${p.active ? `<button type="button" class="archive-action" data-archive="${id}" title="Hide this product from customers">Archive</button>` : `<button type="button" class="archive-action" data-delete="${id}" title="Permanently remove an eligible unpublished product">Delete</button>`}</div></td></tr>`;
+    }).join('') : '<tr class="tm-inventory-empty"><td colspan="5" class="empty-admin">' + (products.length ? 'No products match your search and filters.' : 'No products yet. Add your first product to get started.') + '</td></tr>';
+    inventoryControls();
+  }
+  async function loadProducts() {
+    if (inventoryLoading) return false;
+    inventoryLoading = true;
+    inventoryControls();
+    inventoryFeedback('Refreshing inventory…', 'loading');
+    try {
+      products = await api('/api/admin/products');
+      inventoryReady = true;
+      renderInventory();
+      inventoryFeedback('');
+      return true;
+    } catch {
+      inventoryFeedback('Unable to load inventory. Displayed records may be out of date. Try refreshing.', 'error');
+      inventoryReady = false;
+      $('inventory-count').textContent = 'Inventory unavailable';
+      $('inventory-body').innerHTML = '<tr class="tm-inventory-empty"><td colspan="5" class="empty-admin">Unable to load products.</td></tr>';
+      return false;
+    } finally {
+      inventoryLoading = false;
+      inventoryControls();
+    }
+  }
+  $('inventory-search').addEventListener('input', renderInventory);
+  $('inventory-filter').addEventListener('change', renderInventory);
+  $('inventory-refresh').addEventListener('click', () => { if (!inventoryBusy) loadProducts(); });
   // V7.2: bundle builder uses existing products; no independent bundle stock counter.
   let bundles = [], editingBundle = null;
   const bundleForm = $('bundle-form');
@@ -250,17 +299,38 @@
     try {await api('/api/admin/orders/'+id+'/fulfillment',{method:'PATCH',body:JSON.stringify({status,carrier,tracking_number})});await loadOrders();summary();}
     catch(err){alert(err.message);btn.disabled=false;btn.textContent='Save fulfillment';}
   });
-  async function stockAdjust(id,change){try{await api(`/api/admin/products/${id}/stock`,{method:'POST',body:JSON.stringify({change})});await loadProducts();summary();}catch(err){alert(err.message);}}
-  $('inventory-body').addEventListener('click', async e=>{
+  $('inventory-body').addEventListener('click', async e => {
     const adjust=e.target.closest('[data-adjust]'), edit=e.target.closest('[data-edit]'), archive=e.target.closest('[data-archive]'), remove=e.target.closest('[data-delete]');
-    if(adjust) return stockAdjust(adjust.dataset.adjust,Number(adjust.dataset.change));
-    if(edit) return openModal(products.find(p=>p.id===Number(edit.dataset.edit)));
-    if(archive){const product=products.find(p=>p.id===Number(archive.dataset.archive));if(!confirm(`Hide "${product.name}" from the store? Its order history will be preserved.`))return;
-      try{await api(`/api/admin/products/${product.id}/archive`,{method:'POST'});await loadProducts();summary();}catch(err){alert(err.message);}
-    }
-    if(remove){const product=products.find(p=>p.id===Number(remove.dataset.delete));
-      if(!confirm(`Permanently delete unpublished product "${product.name}"? This cannot be undone.`))return;
-      try{await api(`/api/admin/products/${product.id}`,{method:'DELETE'});await loadProducts();summary();}catch(err){alert(err.message);}
+    const action = adjust || edit || archive || remove;
+    if (!action || action.disabled || inventoryBusy || inventoryLoading || !inventoryReady) return;
+    const id = Number(action.dataset.adjust || action.dataset.edit || action.dataset.archive || action.dataset.delete);
+    const product = products.find(p => p.id === id);
+    if (!product) return;
+    if (edit) return openModal(product);
+    if (archive && !confirm(`Hide "${product.name}" from the store? Its order history will be preserved.`)) return;
+    if (remove && !confirm(`Permanently delete unpublished product "${product.name}"? This cannot be undone.`)) return;
+    inventoryBusy = true;
+    inventoryControls();
+    inventoryFeedback('Saving inventory change…', 'loading');
+    try {
+      const root = '/api/admin/products/' + id;
+      if (adjust) await api(root + '/stock', {method:'POST', body:JSON.stringify({change:Number(adjust.dataset.change)})});
+      else if (archive) await api(root + '/archive', {method:'POST'});
+      else await api(root, {method:'DELETE'});
+      const refreshed = await loadProducts();
+      if (refreshed) inventoryFeedback(adjust ? 'Stock updated.' : archive ? 'Product archived.' : 'Product deleted.', 'success');
+      else inventoryFeedback('Change saved, but inventory could not refresh. Refresh before making another change.', 'error');
+      summary();
+    } catch (err) {
+      inventoryFeedback(err.message || 'Unable to save the change.', 'error');
+    } finally {
+      inventoryBusy = false;
+      inventoryControls();
+      const row = $('inventory-body').querySelector('[data-inventory-id="' + id + '"]');
+      const selector = adjust ? '[data-change="' + adjust.dataset.change + '"]' : '[data-edit]';
+      const next = row?.querySelector(selector);
+      if (next && !next.disabled) next.focus();
+      else $('inventory-refresh').focus();
     }
   });
   function releasePhoto(photo){if(photo.preview)URL.revokeObjectURL(photo.preview);}
