@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Account | TrueMerit Cleaning Supplies</title><meta name="description" content="Sign in, create an account or view your TrueMerit orders.">
-<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1">{% endif %}</head>
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}</head>
 <body class="account-body{% if customer %} tm-account-signed-in{% endif %}">
 {% if account_testing %}<div class="announcement" role="status">TrueMerit ACCOUNT TESTING — Online orders are coming soon. Only the authorized tester can register.</div>{% endif %}
 <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="account-back" href="/">{% if customer %}Back to shop{% else %}← Back to shop{% endif %}</a></header>
@@ -58,7 +58,13 @@
     <noscript><p>Turn on JavaScript to manage your email preference. To sign up, use the <a href="/#truemerit-updates">storefront consent form</a>.</p></noscript>
   </div>
 </section>
-<section class="v73-favorites account-orders" id="account-favorites"><div class="account-eyebrow">SAVED FOR LATER</div><h2>Your favorites</h2><p>Keep the cleaning essentials you want to revisit in one place.</p><div id="favorite-items" class="v73-favorite-list"><span>Loading saved products…</span></div></section>
+<section class="v73-favorites account-orders" id="account-favorites" aria-labelledby="favorites-title" aria-busy="true">
+  <div class="tm-favorites-head"><div><p class="tm-favorites-kicker">SAVED FOR LATER</p><h2 id="favorites-title" tabindex="-1">Your favorites</h2></div><div class="tm-favorites-tools"><span id="favorites-count" role="status" aria-live="polite" hidden></span><button id="favorites-refresh" type="button" disabled>Refresh list</button></div></div>
+  <p>Keep the essentials you want to revisit in one place. Check product details for current prices and availability.</p>
+  <div id="favorite-items" class="v73-favorite-list" hidden></div>
+  <div class="tm-favorites-state" id="favorites-state" data-state="loading"><h3 id="favorites-state-title" tabindex="-1">Loading saved products…</h3><p id="favorites-state-copy">Finding the products saved to your account.</p><a class="tm-favorites-primary" id="favorites-shop" href="/#shop" hidden>Shop essentials</a><a class="tm-favorites-primary" id="favorites-signin" href="/account" hidden>Sign in again</a></div>
+  <p id="favorites-feedback" role="status" aria-live="polite" aria-atomic="true"></p><noscript><p>Turn on JavaScript to view your saved products.</p></noscript>
+</section>
 
   <footer class="tm-account-footer"><p>TrueMerit Cleaning Supplies</p><a href="/information/contact">Contact TrueMerit</a></footer>
 </main>
@@ -70,6 +76,6 @@
 <div class="account-feedback" id="account-feedback" role="status" aria-live="polite"></div><p class="account-security">🔒 Passwords are securely hashed. {% if account_testing %}Customer account testing only; online purchases are not available yet.{% else %}Demo checkout never collects card information.{% endif %}</p>
 </section><aside class="account-brand-panel"><div class="account-art"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Essentials"></div><div class="account-brand-caption"><span>TRUEMERIT CLEANING SUPPLIES</span><h2>Products you<br>can trust.</h2><p>ESSENTIALS FOR LIFE'S EVERYDAY MOMENTS</p></div></aside></main>
 {% endif %}
-<script src="/static/js/account.js?v=account-preferences-1" defer></script>
-{% if customer %}<script src="/static/js/account-security.js?v=2" defer></script><script src="/static/js/account-preferences.js?v=1" defer></script>{% endif %}
+<script src="/static/js/account.js?v=account-favorites-1" defer></script>
+{% if customer %}<script src="/static/js/account-security.js?v=2" defer></script><script src="/static/js/account-preferences.js?v=1" defer></script><script src="/static/js/account-favorites.js?v=1" defer></script>{% endif %}
 </body></html>

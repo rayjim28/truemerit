@@ -87,8 +87,9 @@ one, two, and three suggestions without changing the owner's listings.
 | Order details and delivery tracking | Reviewed; merged in PR #44 |
 | Account overview and order history | Reviewed; merged in PR #45 |
 | Account security | Reviewed; merged in PR #45 |
-| Email update preferences | Ready for desktop and mobile review |
-| Saved products | Next after email preference review; not started |
+| Email update preferences | Reviewed; on the account branch |
+| Saved products | Ready for desktop and mobile review |
+| Signed-out account access | Next after saved-product review; not started |
 
 For the shopping bag, open **Cart** from the storefront. Check item names,
 unit prices and line totals, quantity and Remove controls, the empty state,
@@ -209,6 +210,19 @@ blocked. Marketing preferences do not affect order or security emails.
 
 Browser review uses sample accounts and simulated requests. No real subscription
 is changed and no email is sent. Review saved products next.
+
+For saved products, open `/account#account-favorites` after signing in. Check
+product names, prices, in-stock/sold-out labels, View product links, and Remove
+controls. Bundles keep their existing negative catalog IDs and detail links.
+An empty list explains how to save products while shopping. Loading failures and
+expired sessions have distinct states; they never claim the account is empty.
+A failed refresh keeps the previous list visible. Removal needs the server’s
+`saved: false` response before the card and count change. Failed or unconfirmed
+removal offers inline feedback and refresh; requests cannot overlap. Keyboard
+focus moves to the next product or the empty-state heading after removal.
+Sample browser fixtures simulate all requests and never change real favorites,
+subscriptions, credentials, or shopping bags. Review signed-out account access
+next after the saved-products section has been approved.
 
 ### Featured picks
 

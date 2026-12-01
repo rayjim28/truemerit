@@ -1,0 +1,36 @@
+/* Saved products on the signed-in account. */
+.tm-account-signed-in #account-favorites{padding:28px;margin:24px 0 0;border:1px solid #c8dbea;border-radius:14px;background:#f8fbff;color:#123557;scroll-margin-top:24px}
+.tm-account-signed-in #account-favorites .tm-favorites-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin-bottom:14px}
+.tm-account-signed-in #account-favorites .tm-favorites-kicker{color:#235784;font-size:.75rem;font-weight:800;line-height:1.5;letter-spacing:.12em;margin:0 0 12px}
+.tm-account-signed-in #account-favorites h2{font-size:1.75rem;line-height:1.3;letter-spacing:-.025em;color:#102f52;margin:0}
+.tm-account-signed-in #account-favorites p{font-size:1rem;line-height:1.65;color:#506b83;margin:0 0 18px}
+.tm-account-signed-in #account-favorites .tm-favorites-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+.tm-account-signed-in #account-favorites #favorites-count{font-size:.875rem;line-height:1.5;color:#526c85}
+.tm-account-signed-in #account-favorites #favorites-refresh{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 0;border:0;background:none;color:#125b93;font:750 .875rem/1.5 var(--font,'Manrope',Arial,sans-serif);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tm-account-signed-in #account-favorites #favorites-refresh:disabled{color:#526c85;cursor:wait}
+.tm-account-signed-in #account-favorites #favorite-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.tm-account-signed-in #account-favorites .tm-favorite-card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:20px 18px;align-items:start;padding:22px;min-width:0;border:1px solid #b9d0e3;border-radius:11px;background:#fff}
+.tm-account-signed-in #account-favorites .tm-favorite-image{width:104px;height:104px;max-width:100%;padding:8px;background:#edf4fa;border:1px solid #d5e3ef;border-radius:8px;object-fit:contain}
+.tm-account-signed-in #account-favorites .tm-favorite-details{min-width:0}
+.tm-account-signed-in #account-favorites .tm-favorite-title{font-size:1.125rem;line-height:1.5;letter-spacing:-.02em;margin:0 0 10px;overflow-wrap:anywhere}
+.tm-account-signed-in #account-favorites .tm-favorite-title a{color:#102f52;font-weight:800;text-decoration:none}
+.tm-account-signed-in #account-favorites .tm-favorite-title a:hover{text-decoration:underline;text-underline-offset:3px}
+.tm-account-signed-in #account-favorites .tm-favorite-price{font-size:1.375rem;line-height:1.4;font-weight:800;color:#102f52;margin:0 0 12px;overflow-wrap:anywhere}
+.tm-account-signed-in #account-favorites .tm-favorite-stock{display:inline-flex;max-width:100%;padding:5px 9px;border:1px solid #a4cfb2;border-radius:7px;background:#edf8f0;color:#176334;font-size:.875rem;font-weight:750;line-height:1.5}
+.tm-account-signed-in #account-favorites .tm-favorite-stock.is-sold-out{background:#edf4fa;color:#325a7b;border-color:#b8cfe1}
+.tm-account-signed-in #account-favorites .tm-favorite-actions{grid-column:1/-1;display:flex;align-items:stretch;gap:12px}
+.tm-account-signed-in #account-favorites .tm-favorites-primary,.tm-account-signed-in #account-favorites .tm-favorite-remove{display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:50px;padding:12px 18px;border:1px solid var(--tm-orange);border-radius:8px;background:var(--tm-orange);color:#082956;font:800 1rem/1.5 var(--font,'Manrope',Arial,sans-serif);text-align:center;text-decoration:none;white-space:normal;cursor:pointer}
+.tm-account-signed-in #account-favorites .tm-favorites-primary:hover{background:var(--tm-orange-hover);border-color:var(--tm-orange-hover);color:#082956;text-decoration:none}
+.tm-account-signed-in #account-favorites .tm-favorite-actions .tm-favorites-primary{flex:1}
+.tm-account-signed-in #account-favorites .tm-favorite-remove{min-height:44px;background:#fff;color:#125b93;border-color:#9cbcd5;font-size:.875rem}
+.tm-account-signed-in #account-favorites .tm-favorite-remove:hover:not(:disabled){background:#e5f3ff}
+.tm-account-signed-in #account-favorites .tm-favorite-remove:disabled{background:#edf2f7;color:#526c85;border-color:#c5d8e8;cursor:wait}
+.tm-account-signed-in #account-favorites .tm-favorites-state{padding:28px;border:1px solid #c8dbea;border-radius:10px;background:#edf4fa}
+.tm-account-signed-in #account-favorites .tm-favorites-state h3{font-size:1.375rem;line-height:1.4;color:#102f52;margin:0 0 12px}
+.tm-account-signed-in #account-favorites #favorites-feedback{font-size:1rem;line-height:1.65;color:#913a16;background:#fff3e8;border:1px solid #e8c8ae;border-radius:9px;padding:14px 16px;margin:18px 0 0;overflow-wrap:anywhere}
+.tm-account-signed-in #account-favorites #favorites-feedback:empty{display:none}
+.tm-account-signed-in #account-favorites #favorites-feedback[data-state="success"]{background:#edf8f0;color:#235c3c;border-color:#a4cfb2}
+.tm-account-signed-in #account-favorites #favorites-feedback[data-state="loading"]{background:#edf4fa;color:#325a7b;border-color:#c5d8e8}
+.tm-account-signed-in #account-favorites a:focus-visible,.tm-account-signed-in #account-favorites button:focus-visible,.tm-account-signed-in #account-favorites h2:focus-visible,.tm-account-signed-in #account-favorites h3:focus-visible{outline:3px solid #21649a;outline-offset:3px}
+@media(max-width:900px){.tm-account-signed-in #account-favorites #favorite-items{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:550px){.tm-account-signed-in #account-favorites{padding:22px 18px;margin-top:20px}.tm-account-signed-in #account-favorites .tm-favorites-head{display:block}.tm-account-signed-in #account-favorites .tm-favorites-tools{margin-top:12px;justify-content:space-between}.tm-account-signed-in #account-favorites .tm-favorite-card{grid-template-columns:76px minmax(0,1fr);gap:18px 14px;padding:18px 16px}.tm-account-signed-in #account-favorites .tm-favorite-image{width:76px;height:76px;padding:6px}.tm-account-signed-in #account-favorites .tm-favorite-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.tm-account-signed-in #account-favorites .tm-favorites-state{padding:22px 16px}.tm-account-signed-in #account-favorites .tm-favorites-state .tm-favorites-primary{width:100%}}

@@ -55,6 +55,9 @@ def test_favorite_styles_are_scoped_and_loaded_after_theme():
 
 
 def test_account_favorites_list_is_existing_destination():
-    account_js = (ROOT / "frontend/static/js/account.js").read_text()
-    assert "const favorites=$('favorite-items')" in account_js
-    assert "fetch('/api/account/favorites')" in account_js
+    account_js = (ROOT / "frontend/static/js/account-favorites.js").read_text()
+    account_markup = (ROOT / "frontend/templates/account.html").read_text()
+    assert 'id="account-favorites"' in account_markup
+    assert 'id="favorite-items"' in account_markup
+    assert '/static/js/account-favorites.js?v=' in account_markup
+    assert "fetch('/api/account/favorites'," in account_js
