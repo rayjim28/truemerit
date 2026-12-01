@@ -223,6 +223,7 @@
         forgot.setAttribute('aria-busy', 'false');
       }
     });
+    if (selected.get('mode') === 'forgot') $('forgot-open').click();
   }
   const reorderButtons = [...document.querySelectorAll('[data-buy-again]')];
   let reorderBusy = false;
