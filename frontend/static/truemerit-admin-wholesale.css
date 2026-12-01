@@ -1,0 +1,61 @@
+/* Wholesale inbox only. Public wholesale request forms remain unchanged. */
+#tab-wholesale .admin-section-toolbar{gap:16px;align-items:center}
+#tab-wholesale .admin-section-toolbar h2{font-size:1.35rem;line-height:1.4}
+#tab-wholesale .admin-section-toolbar p{font-size:.9rem;line-height:1.6}
+#tab-wholesale .btn{min-height:44px;border-radius:8px;padding:11px 15px;font-size:.875rem;white-space:normal;justify-content:center}
+#tab-wholesale .tm-wholesale-notice{padding:15px 18px;margin:0 0 16px;background:#eaf3fc;border:1px solid #c5daed;border-left:3px solid #1153a2;border-radius:8px;color:#345675;font-size:.875rem;line-height:1.65}
+#tab-wholesale .tm-wholesale-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+#tab-wholesale .tm-wholesale-stat{display:grid;gap:10px;min-width:0;padding:18px;background:#eaf3fc;border:1px solid #c5daed;border-radius:12px}
+#tab-wholesale .tm-wholesale-stat span{color:#345675;font-size:.875rem;line-height:1.4;font-weight:700}
+#tab-wholesale .tm-wholesale-stat strong{color:#082956;font-size:1.75rem;line-height:1.2;font-variant-numeric:tabular-nums}
+#tab-wholesale .tm-wholesale-tools{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;padding:16px;background:#eaf3fc;border:1px solid #c5daed;border-radius:12px}
+#tab-wholesale .tm-wholesale-tools label,#tab-wholesale .tm-wholesale-reply-form label{display:grid;gap:7px;min-width:0;color:#345675;font-size:.875rem;line-height:1.5;font-weight:700}
+#tab-wholesale .tm-wholesale-tools input,#tab-wholesale .tm-wholesale-tools select{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:10px 12px;background:#fff;border:1px solid #9dbcd6;border-radius:8px;color:#082956;font-size:1rem}
+#tab-wholesale input::placeholder{color:#526c85;opacity:1}
+#tab-wholesale .tm-wholesale-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin:14px 0}
+#tab-wholesale .tm-wholesale-meta p,#tab-wholesale .tm-wholesale-help{margin:0;color:#345675;font-size:.875rem;line-height:1.6}
+#tab-wholesale [data-state="error"]{color:#982f36}
+#tab-wholesale [data-state="success"]{color:#24633c}
+#tab-wholesale .tm-wholesale-entry{padding:clamp(16px,2.5vw,24px);border:1px solid #c5daed;border-radius:12px;background:#fff;color:#082956;min-width:0}
+#tab-wholesale .tm-wholesale-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+#tab-wholesale .tm-wholesale-card-head>div{min-width:0}
+#tab-wholesale .tm-wholesale-reference{margin:0 0 6px;color:#345675;font-size:.8rem;font-weight:700;letter-spacing:.04em}
+#tab-wholesale .tm-wholesale-entry h3{color:#082956;font-size:1.15rem;line-height:1.4;overflow-wrap:anywhere;margin:0}
+#tab-wholesale .tm-wholesale-badge{flex:none;padding:7px 11px;border-radius:20px;font-size:.8rem;font-weight:750;line-height:1.4;background:#eaf0f6;color:#345675}
+#tab-wholesale .tm-wholesale-badge.new{background:#e2effc;color:#194d7c}
+#tab-wholesale .tm-wholesale-badge.pending{background:#eaf0f6;color:#345675}
+#tab-wholesale .tm-wholesale-badge.sent{background:#e0f3e6;color:#24633c}
+#tab-wholesale .tm-wholesale-badge.other{background:#fbe9e9;color:#982f36}
+#tab-wholesale .tm-wholesale-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0;padding:16px;background:#f4f8fc;border:1px solid #d5e3ef;border-radius:9px}
+#tab-wholesale .tm-wholesale-details>div{min-width:0}
+#tab-wholesale .tm-wholesale-details dt{margin:0 0 5px;color:#345675;font-size:.8rem;font-weight:700}
+#tab-wholesale .tm-wholesale-details dd{margin:0;color:#082956;font-size:.95rem;line-height:1.5;overflow-wrap:anywhere}
+#tab-wholesale .tm-wholesale-notes{margin-top:14px;padding:14px;border:1px solid #d5e3ef;border-radius:8px;background:#f8fbff;color:#345675}
+#tab-wholesale .tm-wholesale-notes strong{font-size:.875rem;color:#082956}
+#tab-wholesale .tm-wholesale-notes p{white-space:pre-wrap;font-size:.875rem;line-height:1.65;margin:6px 0 0}
+#tab-wholesale .tm-wholesale-reply-open{min-height:44px;border-radius:8px;font-size:.875rem;background:var(--tm-orange);color:#082956;border-color:var(--tm-orange)}
+#tab-wholesale .tm-wholesale-reply-open:hover:not(:disabled),#tab-wholesale .tm-wholesale-reply-send:hover:not(:disabled){background:var(--tm-orange-hover)}
+#tab-wholesale .tm-wholesale-reply-form{max-width:none;padding:18px;background:#eaf3fc;border:1px solid #c5daed;border-radius:10px}
+#tab-wholesale .tm-wholesale-reply-help,#tab-wholesale .tm-wholesale-reply-subject{font-size:.875rem;line-height:1.65;color:#345675}
+#tab-wholesale .tm-wholesale-reply-subject{color:#082956}
+#tab-wholesale .tm-wholesale-reply-form textarea{min-height:180px;padding:12px;border:1px solid #9dbcd6;border-radius:8px;background:#fff;color:#082956;font-size:1rem;line-height:1.6;font-weight:400}
+#tab-wholesale .tm-wholesale-length{font-size:.8rem;color:#345675;text-align:right;font-weight:400}
+#tab-wholesale .tm-wholesale-reply-send,#tab-wholesale .tm-wholesale-reply-cancel{border-radius:8px;font-size:.875rem;min-height:44px}
+#tab-wholesale .tm-wholesale-reply-send{background:var(--tm-orange);color:#082956}
+#tab-wholesale .tm-wholesale-reply-feedback,#tab-wholesale .tm-wholesale-reply-state{font-size:.875rem!important;line-height:1.6;overflow-wrap:anywhere}
+#tab-wholesale .tm-wholesale-reply-feedback:empty{display:none}
+#tab-wholesale .tm-wholesale-empty{padding:24px;background:#fff;border:1px solid #c5daed;border-radius:12px;text-align:center;color:#345675;font-size:.9rem}
+#tab-wholesale .tm-wholesale-help{margin-top:16px}
+#tab-wholesale [hidden]{display:none!important}
+#tab-wholesale button:disabled{opacity:.55;cursor:not-allowed}
+#tab-wholesale :is(button,input,select,textarea):focus-visible{outline:3px solid #1153a2;outline-offset:2px}
+@media(max-width:900px){#tab-wholesale .tm-wholesale-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ #tab-wholesale .tm-wholesale-tools,#tab-wholesale .tm-wholesale-details{grid-template-columns:1fr}
+ #tab-wholesale .admin-section-toolbar{flex-wrap:wrap}
+ #tab-wholesale .tm-wholesale-stat{padding:14px}
+ #tab-wholesale .tm-wholesale-card-head{flex-wrap:wrap}
+ #tab-wholesale .tm-wholesale-reply-form{padding:14px}
+ #tab-wholesale .tm-wholesale-reply-actions button{flex:1;min-width:0;width:auto}
+}
+@media(max-width:340px){#tab-wholesale .tm-wholesale-stats{grid-template-columns:1fr}}
