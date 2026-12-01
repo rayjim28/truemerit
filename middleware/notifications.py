@@ -6,6 +6,7 @@ import html
 import os
 from urllib.parse import quote
 from backend.guest_orders import guest_order_token
+from middleware.account_email import account_email
 from sqlalchemy import select
 from database import StoreSettings, EmailOutbox
 
@@ -92,11 +93,8 @@ def queue_order_notice(db, order, kind):
 
 
 def queue_token_message(db, kind, customer, url, key):
-    heading='Verify your email' if kind=='verify_email' else 'Reset your password'
-    # The URL comes from a server-created signed token, not user HTML.
-    link=html.escape(url, quote=True)
-    built=email_layout(heading,'<p>If you requested this, use the secure link below. '+('It expires in 30 minutes.' if kind=='password_reset' else 'It expires in 24 hours.')+'</p><p><a href="'+link+'" style="color:#ffb86e">'+heading+'</a></p><p>If not, ignore this email.</p>')
-    queue_message(db,key,kind,customer.email,'TrueMerit Cleaning Supplies · '+heading,built,heading+'\n'+url+'\nIgnore if not requested.')
+    built = account_email(kind, url)
+    queue_message(db, key, kind, customer.email, built['subject'], built['html'], built['text'])
 
 
 def newsletter_email(kind, link):
