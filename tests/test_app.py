@@ -774,6 +774,24 @@ def test_v72_bundle_drafts_and_component_safety(authenticated):
     assert authenticated.delete(f'/api/admin/products/{p1}').status_code==409
 
 
+def test_admin_bundle_draft_retains_hidden_components_and_custom_image(authenticated):
+    p1=create_item(authenticated,'Bundle draft retained product A',stock=6)
+    p2=create_item(authenticated,'Bundle draft retained product B',stock=12)
+    assert authenticated.post(f'/api/admin/products/{p2}/archive').status_code==200
+    draft={**bundle_payload(p1,p2,price=0,active=False),'image_url':''}
+    response=authenticated.post('/api/admin/bundles',json=draft)
+    assert response.status_code==200,response.text
+    bid=response.json()['bundle_id']
+    saved=next(b for b in authenticated.get('/api/admin/bundles').json() if b['bundle_id']==bid)
+    assert saved['custom_image_url']==''
+    assert saved['image_url']
+    assert {p['id']:p['qty'] for p in saved['components']}=={p1:1,p2:2}
+    assert not saved['components_valid'] and saved['stock']==0
+    assert authenticated.patch(f'/api/admin/bundles/{bid}',json=draft).status_code==200
+    assert authenticated.patch(f'/api/admin/bundles/{bid}',json={**draft,'active':True,'price_cents':1700}).status_code==400
+    assert not any(x['id']==-bid for x in authenticated.get('/api/products').json())
+
+
 def test_v72_bundle_and_individual_stock_aggregate(authenticated,monkeypatch):
     monkeypatch.setenv('PAYMENT_MODE','demo')
     p1=create_item(authenticated,'Aggregate stock mop',stock=2)
