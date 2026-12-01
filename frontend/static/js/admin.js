@@ -183,80 +183,167 @@
   $('inventory-search').addEventListener('input', renderInventory);
   $('inventory-filter').addEventListener('change', renderInventory);
   $('inventory-refresh').addEventListener('click', () => { if (!inventoryBusy) loadProducts(); });
-  // V7.2: bundle builder uses existing products; no independent bundle stock counter.
-  let bundles = [], editingBundle = null;
-  const bundleForm = $('bundle-form');
-  function bundleRow(item){
-    const options=products.map(p=>`<option value="${p.id}" ${p.id===item?.product_id?'selected':''}>${esc(p.name)}${!p.active?' (hidden)':''}</option>`).join('');
-    return `<div class="v72-component"><select aria-label="Included product" required><option value="">Choose product</option>${options}</select><input type="number" min="1" max="30" required aria-label="Units of product" value="${item?.quantity||1}"><button type="button" data-remove-bundle-row aria-label="Remove product">×</button></div>`;
+  // Bundle stock is derived from component products, never adjusted independently.
+  let bundles=[], bundleProducts=[], editingBundle=null, bundleBusy=false, bundleReady=false;
+  const bundleForm=$('bundle-form');
+  const bundleRows=$('bundle-components');
+  function bundleStatus(message,state='') {
+    $('bundle-form-status').textContent=message;
+    $('bundle-form-status').dataset.state=state;
   }
-  function renderBundleRows(items){$('bundle-components').innerHTML=(items||[{},{ }]).map(bundleRow).join('');}
+  function bundleListStatus(message,state='') {
+    $('bundle-list-feedback').textContent=message;
+    $('bundle-list-feedback').dataset.state=state;
+  }
+  function bundleControls(){
+    $('new-bundle').disabled=bundleBusy||!bundleReady;
+    $('bundle-refresh').disabled=bundleBusy;
+    $('bundle-body').querySelectorAll('button').forEach(el=>el.disabled=bundleBusy||!bundleReady);
+    bundleForm.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=bundleBusy);
+    $('bundle-add-component').disabled=bundleBusy||bundleRows.children.length>=10;
+    bundleRows.querySelectorAll('[data-remove-bundle-row]').forEach(el=>el.disabled=bundleBusy||bundleRows.children.length<=2);
+    $('bundle-save').textContent=bundleBusy?'Working…':'Save bundle';
+    bundleForm.setAttribute('aria-busy',String(bundleBusy));
+  }
+  function bundleRow(item){
+    const options=bundleProducts.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===item?.product_id?'selected':'')+'>'+esc(p.name)+(!p.active?' (hidden)':!p.price_cents?' (unpriced)':'')+'</option>').join('');
+    const missing=item?.product_id&&!bundleProducts.some(p=>p.id===item.product_id)?'<option value="'+esc(item.product_id)+'" selected>Unavailable product</option>':'';
+    return '<div class="v72-component"><label>Product<select aria-label="Included product" required><option value="">Choose product</option>'+options+missing+'</select></label><label>Units<input type="number" min="1" max="30" step="1" required aria-label="Units of product" value="'+esc(item?.quantity||1)+'"></label><button type="button" data-remove-bundle-row aria-label="Remove product">×</button></div>';
+  }
+  function bundleParts(){
+    return [...bundleRows.children].map(row=>({product_id:Number(row.querySelector('select').value),quantity:Number(row.querySelector('input').value)}));
+  }
+  function bundleEstimate(){
+    const components=bundleParts(),ids=components.map(x=>x.product_id);
+    const selected=components.map(x=>bundleProducts.find(p=>p.id===x.product_id));
+    const el=$('bundle-estimate');
+    if(components.length<2||selected.some(p=>!p)||new Set(ids).size!==ids.length||components.some(x=>!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>30)){
+      el.textContent='Choose distinct products and valid quantities to preview retail value and available kits.';return;
+    }
+    if(selected.some(p=>!p.active||p.price_cents<=0)){
+      el.textContent='Some products are hidden or unpriced. This bundle can be saved as a draft, but cannot go live.';return;
+    }
+    const retail=selected.reduce((sum,p,i)=>sum+p.price_cents*components[i].quantity,0);
+    const available=Math.min(...selected.map((p,i)=>Math.floor(p.stock/components[i].quantity)));
+    const price=Math.round(Number(bundleForm.elements.price.value)*100);
+    el.textContent='Estimated retail value: '+money(retail)+' · Available kits: '+available+(price>0&&price<retail?' · Savings: '+money(retail-price):' · No advertised savings')+'. Based on loaded inventory; final values are calculated by the server.';
+  }
   function showBundleForm(bundle){
+    if(bundleBusy||!bundleReady)return;
     editingBundle=bundle?.bundle_id||null;
-    bundleForm.hidden=false;bundleForm.reset();$('bundle-photo-upload').value='';$('bundle-form-status').textContent='';
+    bundleForm.hidden=false;bundleForm.reset();$('bundle-photo-upload').value='';bundleStatus('');
     $('bundle-form-title').textContent=bundle?'Edit bundle':'Create bundle';
-    for(const field of ['name','description','badge','image_url']) bundleForm.elements[field].value=bundle?.[field]||'';
+    for(const field of ['name','description','badge'])bundleForm.elements[field].value=bundle?.[field]||'';
+    bundleForm.elements.image_url.value=bundle?.custom_image_url||'';
     bundleForm.elements.price.value=bundle?.price_cents?(bundle.price_cents/100).toFixed(2):'';
     bundleForm.elements.active.checked=!!bundle?.active;
     bundleForm.elements.featured.checked=!!bundle?.featured;
-    renderBundleRows(bundle?.components?.map(x=>({product_id:x.id,quantity:x.qty})));
-    bundleForm.scrollIntoView({behavior:'smooth',block:'start'});
+    const rows=bundle?.components?.map(x=>({product_id:x.id,quantity:x.qty}))||[{},{}];
+    while(rows.length<2)rows.push({});
+    bundleRows.innerHTML=rows.map(bundleRow).join('');
+    bundleControls();bundleEstimate();$('bundle-form-title').focus();bundleForm.scrollIntoView({block:'start'});
+  }
+  async function refreshBundleData(){
+    try{
+      [bundleProducts,bundles]=await Promise.all([api('/api/admin/products'),api('/api/admin/bundles')]);
+      bundleReady=true;
+      $('bundle-count').textContent=bundles.length+' '+(bundles.length===1?'bundle':'bundles');
+      $('bundle-body').innerHTML=bundles.length?bundles.map(b=>{
+        const live=b.active&&b.components_valid&&b.price_cents>0;
+        const state=live?'Live':b.active?'Unavailable':b.price_cents?'Hidden':'Draft';
+        return '<tr><td data-label="Bundle"><div class="admin-product"><img alt="" src="'+esc(b.image_url||'/static/images/default.svg')+'"><div><strong>'+esc(b.name)+'</strong><span>'+b.components.map(c=>esc(c.qty)+' × '+esc(c.name)).join(' · ')+'</span></div></div></td><td data-label="Price"><strong>'+(b.price_cents?money(b.price_cents):'Not set')+'</strong>'+(b.save_cents?'<small class="v72-savings">Save '+money(b.save_cents)+'</small>':'')+'</td><td data-label="Available kits">'+esc(b.stock)+'</td><td data-label="Status"><span class="status-pill tm-bundle-state '+(live?'live':'inactive')+'">'+state+'</span></td><td data-label="Manage"><div class="catalog-manage-actions"><button type="button" class="edit-action" data-edit-bundle="'+esc(b.bundle_id)+'">Edit</button>'+(b.active?'<button type="button" data-archive-bundle="'+esc(b.bundle_id)+'">Archive</button>':'')+'</div></td></tr>';
+      }).join(''):'<tr class="tm-bundle-empty"><td colspan="5">No bundles yet. Create your first kit.</td></tr>';
+      bundleListStatus('');return true;
+    }catch{
+      bundleReady=false;$('bundle-count').textContent='Bundles unavailable';
+      $('bundle-body').innerHTML='<tr class="tm-bundle-empty"><td colspan="5">Unable to load bundles.</td></tr>';
+      bundleListStatus('Unable to refresh bundles. Please try again.','error');return false;
+    }
   }
   async function loadBundles(){
-    try{
-      products=await api('/api/admin/products');
-      bundles=await api('/api/admin/bundles');
-      $('bundle-body').innerHTML=bundles.length?bundles.map(b=>`<tr><td><div class="admin-product"><img alt="" src="${esc(b.image_url||'/static/images/default.svg')}"><div><strong>${esc(b.name)}</strong><span>${b.components.map(c=>`${c.qty} × ${esc(c.name)}`).join(' · ')}</span></div></div></td><td><strong>${b.price_cents?money(b.price_cents):'Not set'}</strong>${b.save_cents?`<br><small class="v72-savings">Save ${money(b.save_cents)}</small>`:''}</td><td>${b.stock}</td><td><span class="status-pill ${b.active?'':'off'}">${b.active?'Live':'Draft / Hidden'}</span></td><td><div class="catalog-manage-actions"><button data-edit-bundle="${b.bundle_id}">Edit <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></button>${b.active?`<button data-archive-bundle="${b.bundle_id}">Archive</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="5">No bundles yet. Create your first kit.</td></tr>';
-    }catch(err){$('bundle-body').textContent=err.message;}
+    if(bundleBusy||!bundleForm.hidden)return;
+    bundleBusy=true;bundleControls();bundleListStatus('Loading bundles…');
+    try{await refreshBundleData();}finally{bundleBusy=false;bundleControls();}
   }
-  $('new-bundle').addEventListener('click',()=>showBundleForm(null));
-  $('bundle-cancel').addEventListener('click',()=>{bundleForm.hidden=true;editingBundle=null;});
+  $('bundle-refresh').addEventListener('click',()=>{
+    if(!bundleForm.hidden){bundleStatus('Save or cancel your current edit before refreshing.','error');return;}
+    loadBundles();
+  });
+  $('new-bundle').addEventListener('click',()=>{
+    if(!bundleForm.hidden){bundleStatus('Save or cancel your current edit first.','error');return;}
+    showBundleForm(null);
+  });
+  $('bundle-cancel').addEventListener('click',()=>{if(bundleBusy)return;bundleForm.hidden=true;editingBundle=null;$('new-bundle').focus();});
   $('bundle-photo-upload').addEventListener('change',async event=>{
-    const file=event.target.files?.[0];if(!file)return;
+    const file=event.target.files?.[0];if(!file||bundleBusy)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024){
+      bundleStatus('Choose a nonempty JPG, PNG or WebP image up to 5 MB.','error');event.target.value='';return;
+    }
     const form=new FormData();form.append('file',file);
-    $('bundle-form-status').textContent='Uploading photo…';
+    bundleBusy=true;bundleControls();bundleStatus('Uploading photo…');
     try{
       const response=await fetch('/api/admin/upload-image',{method:'POST',body:form,credentials:'same-origin'});
       const data=await response.json();
-      if(!response.ok)throw Error(data.detail||'Photo upload failed.');
+      if(!response.ok||typeof data.url!=='string'||!data.url)throw Error(typeof data.detail==='string'?data.detail:'Photo upload failed.');
       bundleForm.elements.image_url.value=data.url;
-      $('bundle-form-status').textContent='Photo uploaded. Save the bundle to use it.';
-    }catch(err){$('bundle-form-status').textContent=err.message;}
+      bundleStatus('Photo uploaded. Save the bundle to use it.','success');
+    }catch(err){bundleStatus(err.message,'error');}
+    finally{event.target.value='';bundleBusy=false;bundleControls();}
   });
   $('bundle-clear-photo').addEventListener('click',()=>{
-    bundleForm.elements.image_url.value='';
-    $('bundle-photo-upload').value='';
-    $('bundle-form-status').textContent='Custom image cleared. Save this bundle to use the included product image or the default placeholder.';
+    if(bundleBusy)return;
+    bundleForm.elements.image_url.value='';$('bundle-photo-upload').value='';
+    bundleStatus('Custom image cleared. Save to use an included product image.','success');
   });
   $('bundle-add-component').addEventListener('click',()=>{
-    if($('bundle-components').children.length>=10) return;
-    $('bundle-components').insertAdjacentHTML('beforeend',bundleRow({}));
+    if(bundleBusy||bundleRows.children.length>=10)return;
+    bundleRows.insertAdjacentHTML('beforeend',bundleRow({}));bundleControls();bundleEstimate();
+    bundleRows.lastElementChild.querySelector('select').focus();
   });
-  $('bundle-components').addEventListener('click',e=>{
-    if(e.target.closest('[data-remove-bundle-row]') && $('bundle-components').children.length>2) e.target.closest('.v72-component').remove();
+  bundleRows.addEventListener('click',e=>{
+    const button=e.target.closest('[data-remove-bundle-row]');
+    if(bundleBusy||!button||bundleRows.children.length<=2)return;
+    button.closest('.v72-component').remove();bundleControls();bundleEstimate();$('bundle-add-component').focus();
   });
+  bundleRows.addEventListener('input',bundleEstimate);
+  bundleRows.addEventListener('change',bundleEstimate);
+  bundleForm.elements.price.addEventListener('input',bundleEstimate);
   $('bundle-body').addEventListener('click',async e=>{
+    if(bundleBusy||!bundleReady)return;
     const edit=e.target.closest('[data-edit-bundle]'),archive=e.target.closest('[data-archive-bundle]');
-    if(edit)showBundleForm(bundles.find(b=>b.bundle_id===Number(edit.dataset.editBundle)));
-    if(archive&&confirm('Archive this bundle? Existing orders will stay in history.')){
-      try{await api(`/api/admin/bundles/${archive.dataset.archiveBundle}/archive`,{method:'POST'});await loadBundles();}catch(err){alert(err.message);}
-    }
+    if(!edit&&!archive)return;
+    if(!bundleForm.hidden){bundleStatus('Save or cancel your current edit first.','error');return;}
+    if(edit){const bundle=bundles.find(b=>b.bundle_id===Number(edit.dataset.editBundle));if(bundle)showBundleForm(bundle);return;}
+    if(!confirm('Archive this bundle? Existing orders will stay in history.'))return;
+    bundleBusy=true;bundleControls();bundleListStatus('Archiving bundle…');
+    try{
+      await api('/api/admin/bundles/'+Number(archive.dataset.archiveBundle)+'/archive',{method:'POST'});
+      if(await refreshBundleData())bundleListStatus('Bundle archived.','success');
+    }catch(err){bundleListStatus(err.message,'error');}
+    finally{bundleBusy=false;bundleControls();}
   });
   bundleForm.addEventListener('submit',async e=>{
-    e.preventDefault();
-    const f=bundleForm.elements;
-    const components=[...$('bundle-components').children].map(row=>({product_id:Number(row.querySelector('select').value),quantity:Number(row.querySelector('input').value)}));
-    const raw=f.price.value.trim();
-    const price_cents=raw?Math.round(Number(raw)*100):0;
-    const data={name:f.name.value.trim(),description:f.description.value.trim(),price_cents,
-      image_url:f.image_url.value.trim(),badge:f.badge.value.trim()||'BUNDLE OFFER',
-      active:f.active.checked,featured:f.featured.checked,components};
-    if(!Number.isInteger(price_cents)||price_cents<0){$('bundle-form-status').textContent='Enter a valid bundle price.';return;}
+    e.preventDefault();if(bundleBusy||!bundleReady)return;
+    const f=bundleForm.elements,components=bundleParts(),ids=components.map(x=>x.product_id);
+    const raw=f.price.value.trim(),price_cents=raw?Math.round(Number(raw)*100):0;
+    const selected=components.map(x=>bundleProducts.find(p=>p.id===x.product_id));
+    let error='';
+    if(f.name.value.trim().length<2)error='Enter a bundle name with at least two characters.';
+    else if(f.price.validity.badInput||f.price.validity.stepMismatch||!Number.isInteger(price_cents)||price_cents<0||price_cents>100000000)error='Enter a valid price from $0 to $1,000,000.';
+    else if(components.length<2||components.length>10||selected.some(p=>!p)||new Set(ids).size!==ids.length)error='Choose 2–10 different existing products.';
+    else if(components.some(x=>!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>30))error='Enter a whole quantity from 1 to 30 for each component.';
+    else if(f.active.checked&&(!price_cents||selected.some(p=>!p.active||p.price_cents<=0)))error='Set a bundle price and publish and price all included products before publishing.';
+    if(error){bundleStatus(error,'error');return;}
+    const data={name:f.name.value.trim(),description:f.description.value.trim(),price_cents,image_url:f.image_url.value.trim(),badge:f.badge.value.trim()||'BUNDLE OFFER',active:f.active.checked,featured:f.featured.checked,components};
+    const id=editingBundle;
+    bundleBusy=true;bundleControls();bundleStatus('Saving bundle…');
     try{
-      const url=editingBundle?`/api/admin/bundles/${editingBundle}`:'/api/admin/bundles';
-      await api(url,{method:editingBundle?'PATCH':'POST',body:JSON.stringify(data)});
-      bundleForm.hidden=true;editingBundle=null;await loadBundles();summary();
-    }catch(err){$('bundle-form-status').textContent=err.message;}
+      await api(id?'/api/admin/bundles/'+id:'/api/admin/bundles',{method:id?'PATCH':'POST',body:JSON.stringify(data)});
+      bundleForm.hidden=true;editingBundle=null;
+      if(await refreshBundleData())bundleListStatus(id?'Bundle updated.':'Bundle created.','success');
+      summary();
+    }catch(err){bundleStatus(err.message,'error');}
+    finally{bundleBusy=false;bundleControls();}
   });
 
   async function loadOrders(){
