@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>TrueMerit updates | TrueMerit Cleaning Supplies</title><link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/truemerit-theme.css?v=newsletter-flow-1"></head>
+<body class="account-body tm-reset-body">
+<header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a href="/" class="account-back">Back to shop</a></header>
+<main class="v6-reset tm-reset" aria-labelledby="newsletter-title">
+<p class="account-eyebrow">TRUEMERIT UPDATES</p>
+{% if state == 'confirm' %}
+<h1 id="newsletter-title">Confirm your <em>subscription.</em></h1>
+<p>Get occasional product news, cleaning tips and special offers. You can unsubscribe at any time.</p>
+<form method="post" action="/newsletter/confirm"><input type="hidden" name="token" value="{{ token }}"><button class="btn btn-gold tm-reset-primary" type="submit">Confirm subscription</button></form>
+<p class="tm-reset-support">Changed your mind? <a href="/">Return to shop without subscribing</a>.</p>
+{% elif state == 'unsubscribe' %}
+<h1 id="newsletter-title">Manage your <em>subscription.</em></h1>
+<p>Unsubscribe from TrueMerit marketing emails. You will still receive essential order and account security messages.</p>
+<form method="post" action="/newsletter/unsubscribe"><input type="hidden" name="token" value="{{ token }}"><button class="btn btn-gold tm-reset-primary" type="submit">Unsubscribe</button></form>
+<p class="tm-reset-support"><a href="/">Keep my subscription</a></p>
+{% elif state == 'confirmed' %}
+<h1 id="newsletter-title">You're <em>subscribed.</em></h1>
+<section id="reset-success" class="tm-reset-state"><h2>Your subscription is confirmed</h2><p>Thanks for joining TrueMerit updates. You can unsubscribe whenever you like using the link in our emails.</p><a class="btn btn-gold tm-reset-primary" href="/#shop">Continue shopping</a></section>
+{% elif state == 'unsubscribed' %}
+<h1 id="newsletter-title">You're <em>unsubscribed.</em></h1>
+<section id="reset-success" class="tm-reset-state"><h2>Your email preferences are updated</h2><p>You will no longer receive TrueMerit marketing emails. Essential order and security notifications are unaffected.</p><a class="btn btn-gold tm-reset-primary" href="/">Return to shop</a></section>
+{% else %}
+<h1 id="newsletter-title">Newsletter <em>preferences.</em></h1>
+<section class="tm-reset-state"><h2>{% if unavailable %}Temporarily unavailable{% else %}This link is invalid or expired{% endif %}</h2><p>{% if unavailable %}Please try again later or contact TrueMerit.{% elif action == 'unsubscribe' %}Sign in to manage your email preferences, or contact TrueMerit for help unsubscribing.{% else %}Return to the newsletter form to request a new confirmation email.{% endif %}</p><a class="btn btn-gold tm-reset-primary" href="{% if action == 'unsubscribe' %}/account{% else %}/#truemerit-updates{% endif %}">{% if action == 'unsubscribe' %}Go to my account{% else %}Return to newsletter signup{% endif %}</a></section>
+{% endif %}
+<p class="tm-reset-support">Need help? <a href="/information/contact">Contact TrueMerit</a>.</p>
+</main></body></html>
