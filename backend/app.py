@@ -136,7 +136,7 @@ async def protect_private_pages(request: Request, call_next):
     path = request.url.path
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = ('no-referrer' if path in ('/success', '/account/verify', '/account/reset') or path.startswith(
-        ('/guest/orders/', '/demo-order/')) else 'strict-origin-when-cross-origin')
+        ('/guest/orders/', '/demo-order/', '/newsletter/')) else 'strict-origin-when-cross-origin')
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
     if payment_mode() == 'demo' or os.getenv('APP_ENV') == 'staging':
@@ -877,19 +877,34 @@ def newsletter_subscribe(payload: NewsletterRequest, request: Request):
         db.commit()
     return {'ok':True,'message':'Check your inbox to confirm your subscription once email delivery is enabled. No marketing emails are sent before confirmation.'}
 
+def newsletter_status_page(request, state, token='', action='', status=200):
+    return templates.TemplateResponse(request, 'newsletter_status.html', {
+        'state': state, 'token': token, 'action': action, 'unavailable': status == 503
+    }, status_code=status, headers={'Cache-Control': 'no-store, private'})
+
+
+def newsletter_confirmation_page(request, token, action):
+    try:
+        newsletter_claims(token, action, 7*86400 if action == 'confirm' else 365*86400*2)
+    except HTTPException as exc:
+        return newsletter_status_page(request, 'error', action=action, status=exc.status_code)
+    return newsletter_status_page(request, action, token=token)
+
+
 @app.get('/newsletter/confirm',response_class=HTMLResponse)
-def confirm_newsletter_confirmation(token: str=''):
-    from html import escape
-    newsletter_claims(token,'confirm',7*86400)
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Confirm TrueMerit emails?</h1><p>Receive occasional product news and offers. Unsubscribe at any time.</p><form method="post" action="/newsletter/confirm"><input type="hidden" name="token" value="'+escape(token,quote=True)+'"><button style="background:var(--tm-orange);color:var(--tm-navy);padding:14px 24px;border:0;cursor:pointer" type="submit">Confirm subscription</button></form></main>')
+def confirm_newsletter_confirmation(request: Request, token: str=''):
+    return newsletter_confirmation_page(request, token, 'confirm')
 
 @app.post('/newsletter/confirm',response_class=HTMLResponse)
 def confirm_newsletter(request: Request,token: str=Form(...)):
-    email=newsletter_claims(token,'confirm',7*86400)
+    try:
+        email=newsletter_claims(token,'confirm',7*86400)
+    except HTTPException as exc:
+        return newsletter_status_page(request, 'error', action='confirm', status=exc.status_code)
     with SessionLocal() as db:
         sub=db.scalar(select(NewsletterSubscriber).where(NewsletterSubscriber.email==email))
         if not sub or sub.status=='unsubscribed':
-            raise HTTPException(400,'Subscription is not pending.')
+            return newsletter_status_page(request, 'error', action='confirm', status=400)
         if sub.status!='confirmed':
             sub.status='confirmed';sub.confirmed_at=now()
             link=base_url(request)+'/newsletter/unsubscribe?token='+newsletter_url(email,'unsubscribe')
@@ -897,17 +912,18 @@ def confirm_newsletter(request: Request,token: str=Form(...)):
             queue_message(db,'newsletter:welcome:'+email+':'+sub.confirmed_at.isoformat(),
                 'welcome_newsletter',email,built['subject'],built['html'],built['text'])
             db.commit()
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Welcome to TrueMerit.</h1><p>Your email subscription is confirmed.</p><a style="color:var(--tm-orange)" href="/">Return to the shop <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></main>')
+    return newsletter_status_page(request, 'confirmed')
 
 @app.get('/newsletter/unsubscribe',response_class=HTMLResponse)
-def unsubscribe_newsletter_confirmation(token: str=''):
-    from html import escape
-    newsletter_claims(token,'unsubscribe',365*86400*2)
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Unsubscribe from TrueMerit updates?</h1><form method="post" action="/newsletter/unsubscribe"><input type="hidden" name="token" value="'+escape(token,quote=True)+'"><button style="background:var(--tm-orange);color:var(--tm-navy);padding:14px 24px;border:0;cursor:pointer" type="submit">Unsubscribe</button></form><p><a style="color:var(--tm-orange)" href="/">Keep my subscription <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></p></main>')
+def unsubscribe_newsletter_confirmation(request: Request, token: str=''):
+    return newsletter_confirmation_page(request, token, 'unsubscribe')
 
 @app.post('/newsletter/unsubscribe',response_class=HTMLResponse)
-def unsubscribe_newsletter(token: str=Form(...)):
-    email=newsletter_claims(token,'unsubscribe',365*86400*2)
+def unsubscribe_newsletter(request: Request, token: str=Form(...)):
+    try:
+        email=newsletter_claims(token,'unsubscribe',365*86400*2)
+    except HTTPException as exc:
+        return newsletter_status_page(request, 'error', action='unsubscribe', status=exc.status_code)
     with SessionLocal() as db:
         sub=db.scalar(select(NewsletterSubscriber).where(NewsletterSubscriber.email==email))
         if sub:
@@ -917,7 +933,7 @@ def unsubscribe_newsletter(token: str=Form(...)):
                 EmailOutbox.kind.in_(['welcome_newsletter','confirm_newsletter']),EmailOutbox.status=='pending')).all():
                 mail.status='cancelled'
             db.commit()
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Unsubscribed.</h1><p>You will no longer receive TrueMerit marketing messages.</p><a style="color:var(--tm-orange)" href="/">Return to shop <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></main>')
+    return newsletter_status_page(request, 'unsubscribed')
 
 @app.get('/api/account/marketing')
 def account_marketing_status(request: Request):
