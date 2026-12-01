@@ -10,12 +10,12 @@ const button = document.createElement('button');
 button.type = 'button';
 button.className = 'side-nav';
 button.dataset.tab = 'wholesale';
-button.textContent = '✉   Wholesale inquiries';
+button.textContent = 'Wholesale inquiries';
 
 const settings = sidebar.querySelector('[data-tab="settings"]');
 
 if (settings) settings.before(button);
-else sidebar.appendChild(button);
+else (document.getElementById('admin-navigation') || sidebar).appendChild(button);
 
 const section = document.createElement('section');
 section.className = 'admin-tab';
