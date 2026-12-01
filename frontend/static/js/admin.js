@@ -768,61 +768,108 @@
     finally{settingsBusy=false;settingsControls();}
   });
   settingsControls();
-  let latestLaunch = null;
-  async function loadLaunchReadiness(){
-    const area=$('launch-checks'),count=$('launch-count');
-    area.textContent='Checking…';
-    try{
-      const data=await api('/api/admin/launch-readiness');
-      latestLaunch=data;
-      count.textContent=`${data.ready_count}/${data.total_count} system checks · ${data.owner_confirmed_count}/${data.owner_total_count} owner reviews · ${data.sales_open?'CHECKOUT OPEN':'CHECKOUT CLOSED'}`;
-      $('owner-sales-state').textContent=data.sales_open?'Customer checkout is OPEN.':data.owner_launch_approved?'Owner approval is saved, but unmet requirements are blocking checkout.':'Customer checkout is CLOSED. Complete the outstanding items below before final approval.';
-      $('owner-sales-blockers').innerHTML=data.sales_blockers.length?'<strong>Complete '+data.sales_blockers.length+' requirement(s) to enable checkout:</strong><ul>'+data.sales_blockers.map(msg=>'<li>'+esc(msg)+'</li>').join('')+'</ul>':'All server-checked requirements and mandatory owner confirmations are complete. Review the final approval box to open checkout.';
-      $('owner-sales-pause').disabled=!data.owner_launch_approved;
-      if(!data.can_enable_sales) $('owner-sales-confirm').checked=false;
-      $('owner-sales-confirm').disabled=!data.can_enable_sales;
-      $('owner-sales-enable').title=data.can_enable_sales?'Confirm final approval to activate real orders.':'Complete all required setup and owner reviews first.';
-      $('owner-review-progress').textContent=data.owner_confirmed_count+' / '+data.owner_total_count+' confirmed';
-      $('owner-review-list').innerHTML=data.owner_tasks.map(t=>
-        '<label class="owner-review-item'+(t.confirmed?' owner-review-complete':'')+'">'+
-        '<input type="checkbox" data-review-key="'+esc(t.key)+'" '+(t.confirmed?'checked':'')+'>'+
-        '<span class="owner-review-item-content"><strong>'+esc(t.title)+'</strong>'+
-        '<small>'+esc(t.note)+'</small>'+
-        '<span class="owner-review-proof">'+(t.confirmed?'✓ Confirmed by admin'+(t.confirmed_at?' · '+esc(t.confirmed_at.slice(0,10)):''):'○ Owner review pending')+(t.required?' · Required for checkout':'')+'</span></span></label>'
-      ).join('');
-      $('owner-sales-enable').disabled=data.owner_launch_approved||!data.can_enable_sales||!$('owner-sales-confirm').checked;
-      area.innerHTML=data.checks.map(c=>`<article class="launch-check launch-${esc(c.status)}"><div class="launch-check-top"><span class="launch-status" aria-hidden="true">${c.status==='ready'?'✓':c.status==='review'?'!':'○'}</span><span class="launch-check-group">${esc(c.group)}</span></div><h4>${esc(c.title)}</h4><p>${esc(c.note)}</p><span class="launch-status-text">${c.status==='ready'?'Configured (verify before launch)':c.status==='review'?'Requires owner review':'Needs setup'}</span></article>`).join('');
-    }catch(err){count.textContent='Unable to load';area.textContent=err.message;}
+  let latestLaunch=null,launchBusy=false;
+  function launchFeedback(id,message,state=''){
+    const node=$(id);node.textContent=message;node.dataset.state=state;
   }
+  function launchControls(){
+    const data=latestLaunch,available=!!data&&!launchBusy;
+    $('launch-refresh').disabled=launchBusy;
+    $('launch-filter').disabled=!available;
+    $('launch-stats').setAttribute('aria-busy',String(launchBusy));
+    $('owner-review-list').querySelectorAll('input').forEach(input=>input.disabled=!available);
+    $('owner-sales-confirm').disabled=!available||!data.can_enable_sales||data.owner_launch_approved;
+    $('owner-sales-enable').disabled=!available||!data.can_enable_sales||data.owner_launch_approved||!$('owner-sales-confirm').checked;
+    $('owner-sales-pause').disabled=!available||!data.owner_launch_approved;
+  }
+  function renderLaunchChecks(){
+    if(!latestLaunch)return;
+    const filter=$('launch-filter').value;
+    const checks=latestLaunch.checks.filter(c=>filter==='all'||(filter==='ready'?c.status==='ready':c.status!=='ready'));
+    const groups=[...new Set(checks.map(c=>c.group))];
+    $('launch-checks').innerHTML=groups.length?groups.map(group=>
+      '<section class="tm-launch-group"><h4>'+esc(group)+'</h4><div class="tm-launch-card-grid">'+checks.filter(c=>c.group===group).map(c=>
+        '<article class="launch-check launch-'+esc(c.status)+'"><div class="launch-check-top"><span class="launch-status" aria-hidden="true">'+(c.status==='ready'?'✓':c.status==='review'?'!':'○')+'</span><span class="launch-status-text">'+(c.status==='ready'?'Configured / recorded':c.status==='review'?'Review needed':'Needs setup')+'</span></div><h5>'+esc(c.title)+'</h5><p>'+esc(c.note)+'</p></article>'
+      ).join('')+'</div></section>'
+    ).join(''):'<p class="tm-launch-empty">No checks match this filter.</p>';
+  }
+  function applyLaunch(data){
+    if(!data||!Array.isArray(data.checks)||!Array.isArray(data.owner_tasks)||!Array.isArray(data.sales_blockers)||typeof data.can_enable_sales!=='boolean'||typeof data.sales_open!=='boolean'||typeof data.owner_launch_approved!=='boolean')throw Error('Invalid readiness response.');
+    latestLaunch=data;
+    $('owner-sales-confirm').checked=false;
+    $('launch-count').textContent=data.sales_open?'Public checkout is open':data.owner_launch_approved?'Approval saved · checkout blocked':'Public checkout is closed';
+    $('launch-system-count').textContent=data.ready_count+' / '+data.total_count;
+    $('launch-owner-count').textContent=data.owner_confirmed_count+' / '+data.owner_total_count;
+    $('launch-blocker-count').textContent=String(data.sales_blockers.length);
+    const checkout=$('owner-sales-state');
+    checkout.textContent=data.sales_open?'OPEN · Real customer checkout is enabled.':data.owner_launch_approved?'BLOCKED · Owner approval is saved, but server requirements prevent checkout.':'CLOSED · Owner approval is required before accepting real customer orders.';
+    checkout.dataset.state=data.sales_open?'open':data.owner_launch_approved?'blocked':'closed';
+    $('owner-sales-blockers').innerHTML=data.sales_blockers.length?'<strong>'+data.sales_blockers.length+' checkout requirement(s) remaining</strong><ul>'+data.sales_blockers.map(msg=>'<li>'+esc(msg)+'</li>').join('')+'</ul>':'<p>All current server-required prerequisites are satisfied. '+(data.sales_open?'Checkout is already open.':'Review the final approval before opening checkout.')+'</p>';
+    $('owner-review-progress').textContent=data.owner_confirmed_count+' / '+data.owner_total_count+' confirmed';
+    $('owner-review-list').innerHTML=data.owner_tasks.map(t=>
+      '<label class="owner-review-item'+(t.confirmed?' owner-review-complete':'')+'"><input type="checkbox" data-review-key="'+esc(t.key)+'" '+(t.confirmed?'checked':'')+'><span class="owner-review-item-content"><strong>'+esc(t.title)+'</strong><small>'+esc(t.note)+'</small><span class="owner-review-proof">'+(t.confirmed?'Confirmed by admin'+(t.confirmed_at?' · '+esc(t.confirmed_at.slice(0,10)):''):'Owner review pending')+(t.required?' · Required for checkout':' · Additional review')+'</span></span></label>'
+    ).join('');
+    renderLaunchChecks();launchControls();
+  }
+  function launchUnavailable(message){
+    latestLaunch=null;
+    $('owner-sales-confirm').checked=false;
+    $('launch-count').textContent='Readiness status unavailable';
+    for(const id of ['launch-system-count','launch-owner-count','launch-blocker-count'])$(id).textContent='—';
+    $('owner-sales-state').textContent='UNKNOWN · Refresh before changing checkout approval.';
+    $('owner-sales-state').dataset.state='unknown';
+    $('owner-sales-blockers').textContent=message;
+    $('owner-review-progress').textContent='Unavailable';
+    $('owner-review-list').textContent='Refresh to reload saved owner confirmations.';
+    $('launch-checks').textContent='Unable to verify current checks.';
+    launchControls();
+  }
+  async function loadLaunchReadiness(){
+    if(launchBusy)return;
+    launchBusy=true;latestLaunch=null;$('owner-sales-confirm').checked=false;launchControls();
+    $('launch-count').textContent='Checking configuration…';
+    $('owner-sales-state').textContent='Checking current checkout status…';$('owner-sales-state').dataset.state='unknown';
+    try{applyLaunch(await api('/api/admin/launch-readiness'));}
+    catch(err){launchUnavailable('Unable to load launch readiness. Refresh checks to try again.');}
+    finally{launchBusy=false;launchControls();}
+  }
+  $('launch-filter').addEventListener('change',renderLaunchChecks);
   $('owner-review-list').addEventListener('change',async e=>{
-    const input=e.target.closest('[data-review-key]');if(!input)return;
-    input.disabled=true;
-    $('owner-review-feedback').textContent='Saving owner confirmation…';
-    try {
-      await api('/api/admin/launch-review',{method:'POST',body:JSON.stringify({key:input.dataset.reviewKey,confirmed:input.checked})});
-      await loadLaunchReadiness();
-      $('owner-review-feedback').textContent='Owner checklist saved.';
-    } catch(err) {
-      input.checked=!input.checked;input.disabled=false;
-      $('owner-review-feedback').textContent='Could not save: '+err.message;
-    }
-  });
-  $('owner-sales-confirm').addEventListener('change',()=>{
-    $('owner-sales-enable').disabled=!latestLaunch||latestLaunch.owner_launch_approved||!latestLaunch.can_enable_sales||!$('owner-sales-confirm').checked;
-  });
-  async function setOwnerSales(enabled){
-    $(enabled?'owner-sales-enable':'owner-sales-pause').disabled=true;
-    $('owner-sales-feedback').textContent=enabled?'Opening customer checkout…':'Pausing customer checkout…';
+    const input=e.target.closest('[data-review-key]');
+    if(!input||launchBusy||!latestLaunch)return;
+    const task=latestLaunch.owner_tasks.find(t=>t.key===input.dataset.reviewKey);
+    if(!task)return;
+    const confirmed=input.checked;
+    if(!confirmed&&task.required&&latestLaunch.sales_open&&!confirm('Removing this required confirmation may close public checkout. Continue?')){input.checked=true;return;}
+    launchBusy=true;launchControls();launchFeedback('owner-review-feedback','Saving owner confirmation…');
     try{
-      await api('/api/admin/sales',{method:'POST',body:JSON.stringify({enabled,acknowledged:enabled&&$('owner-sales-confirm').checked})});
-      $('owner-sales-confirm').checked=false;
-      await loadLaunchReadiness();
-      $('owner-sales-feedback').textContent=enabled?'Owner approval saved. Public checkout is controlled by the remaining server checks.':'Customer checkout has been paused.';
-    }catch(err){$('owner-sales-feedback').textContent=err.message;await loadLaunchReadiness();}
+      applyLaunch(await api('/api/admin/launch-review',{method:'POST',body:JSON.stringify({key:task.key,confirmed})}));
+      launchFeedback('owner-review-feedback','Owner checklist saved.','success');
+    }catch(err){
+      launchUnavailable('Refresh to confirm whether the owner review was saved.');
+      launchFeedback('owner-review-feedback',err.message||'Unable to confirm the save.','error');
+    }finally{launchBusy=false;launchControls();}
+  });
+  $('owner-sales-confirm').addEventListener('change',launchControls);
+  async function setOwnerSales(enabled){
+    if(launchBusy||!latestLaunch)return;
+    if(enabled&&(!latestLaunch.can_enable_sales||latestLaunch.owner_launch_approved||!$('owner-sales-confirm').checked))return;
+    if(!enabled&&!latestLaunch.owner_launch_approved)return;
+    if(!confirm(enabled?'Open public checkout for real customer orders?':'Pause public checkout and remove owner approval?'))return;
+    launchBusy=true;launchControls();launchFeedback('owner-sales-feedback',enabled?'Saving owner approval…':'Pausing checkout…');
+    try{
+      const data=await api('/api/admin/sales',{method:'POST',body:JSON.stringify({enabled,acknowledged:enabled&&$('owner-sales-confirm').checked})});
+      applyLaunch(data);
+      launchFeedback('owner-sales-feedback',enabled?(data.sales_open?'Public checkout is open.':'Owner approval saved, but server requirements still block checkout.'):(data.sales_open?'Checkout still reports open. Refresh and review the status.':'Public checkout is paused.'),!enabled&&data.sales_open?'error':'success');
+    }catch(err){
+      launchUnavailable('Refresh to confirm the current checkout status. No result can be assumed.');
+      launchFeedback('owner-sales-feedback',err.message||'Unable to verify the change.','error');
+    }finally{launchBusy=false;launchControls();}
   }
   $('owner-sales-enable').addEventListener('click',()=>setOwnerSales(true));
   $('owner-sales-pause').addEventListener('click',()=>setOwnerSales(false));
   $('launch-refresh').addEventListener('click',loadLaunchReadiness);
+  launchControls();
   $('refresh-orders').addEventListener('click',loadOrders);
   $('logout').addEventListener('click',async()=>{
     const button = $('logout'), feedback = $('admin-logout-feedback');
