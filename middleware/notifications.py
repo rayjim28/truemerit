@@ -8,6 +8,7 @@ from urllib.parse import quote
 from backend.guest_orders import guest_order_token
 from middleware.account_email import account_email
 from middleware.order_email import render_order_email
+from middleware.newsletter_email import render_newsletter_email
 from sqlalchemy import select
 from database import StoreSettings, EmailOutbox
 
@@ -77,14 +78,4 @@ def queue_token_message(db, kind, customer, url, key):
 
 
 def newsletter_email(kind, link):
-    """Only signed, server-authored URLs are included. Email sending is opt-in and separately configured."""
-    safe=html.escape(link,quote=True)
-    if kind == 'confirm_newsletter':
-        heading='Confirm your TrueMerit updates'
-        content='<p>Confirm that you asked to receive TrueMerit product news and offers.</p><p><a style="color:#ffad5d" href="'+safe+'">Confirm my subscription</a></p><p>If you did not sign up, ignore this message.</p>'
-        text_body=heading+'\n'+link+'\nIgnore if not requested.'
-    else:
-        heading='Welcome to the TrueMerit collection'
-        content='<p>Thanks for joining. We’ll share occasional cleaning essentials, product updates and offers when available.</p><p><a style="color:#ffad5d" href="'+safe+'">Unsubscribe at any time</a></p>'
-        text_body=heading+'\nUnsubscribe: '+link
-    return {'subject':'TrueMerit Cleaning Supplies · '+heading,'html':email_layout(heading,content),'text':text_body}
+    return render_newsletter_email(kind, link)
