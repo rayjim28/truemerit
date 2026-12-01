@@ -346,45 +346,106 @@
     finally{bundleBusy=false;bundleControls();}
   });
 
-  async function loadOrders(){
-    try {
-      const orders=await api('/api/admin/orders');
-      $('orders-body').innerHTML=orders.length ? orders.map(o=>{
-        const simulated=o.status==='demo';
-        const statuses=['unfulfilled','processing','shipped','delivered'];
-        const changeable=simulated||o.status==='paid';
-        const addr=o.shipping_details?.address || o.shipping_details?.address_details || o.shipping_details?.shipping_details?.address || {};
-        const city=addr.city||'';const state=addr.state||'';
-        const address=[addr.line1,city,state,addr.postal_code].filter(Boolean).map(esc).join(', ');
-        const allowedStatus=String(o.fulfillment_status||'unfulfilled');
-        const paymentNote=o.status==='refunded'?'Refunded in full · do not ship':o.status==='partially_refunded'?'Partially refunded · review before fulfillment':o.status==='checkout_error'?'Checkout failed · not paid':o.status==='checkout_expired'?'Checkout expired · not paid':'Awaiting payment';
-        const controls=changeable?`<div class="order-actions"><select data-fulfillment="${esc(o.id)}" aria-label="Fulfillment status for order ${esc(o.id.slice(0,8))}" ${allowedStatus==='delivered'?'disabled':''}>${statuses.map(status=>`<option value="${status}" ${status===allowedStatus?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select><input data-carrier="${esc(o.id)}" aria-label="Shipping carrier" maxlength="80" placeholder="Carrier (e.g. USPS)" value="${esc(o.carrier||'')}"><input data-tracking="${esc(o.id)}" aria-label="Tracking number" maxlength="120" placeholder="Tracking number" value="${esc(o.tracking_number||'')}"><button data-save-fulfillment="${esc(o.id)}">Save fulfillment</button><small>${simulated?'Demo only · no real shipment or charge':'Paid order · update with real shipment information'}</small></div>`:
-          `<span class="orders-note">${esc(paymentNote)}</span>`;
-        const preview=`<a class="v6-preview-email" href="/api/admin/orders/${encodeURIComponent(o.id)}/email-preview" target="_blank" rel="noopener">Preview email <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a>`;
-        const syncRefund = o.payment_mode==="stripe" && ["paid","partially_refunded","refunded"].includes(o.status) ? `<button class="btn btn-outline" type="button" data-sync-refund="${esc(o.id)}">Sync Stripe refunds</button>` : "";
-        return `<tr><td><strong>#${esc(o.id.slice(0,8))}</strong><br><small>${esc((o.created_at||'').slice(0,10))}</small></td><td>${esc(o.email||'No email')}<br><small class="order-address">${address}</small></td><td>${(o.items||[]).map(item=>`${esc(item.name)} × ${Number(item.qty)||0}`).join('<br>')}</td><td><strong>${money(o.paid_total_cents||o.subtotal_cents+o.shipping_cents-(o.discount_cents||0))}</strong>${o.tax_cents?'<br><small>Includes sales tax '+money(o.tax_cents)+'</small>':''}${o.refunded_cents?'<br><small>Refunded '+money(o.refunded_cents)+'</small>':''}${simulated?'<br><small>Not charged</small>':''}</td><td><span class="status-pill ${esc(o.status)}">${esc(o.status.replace('_',' '))}</span></td><td>${controls}<div>${preview}</div><div class="stripe-reconcile-action">${syncRefund}</div></td></tr>`;
-      }).join('') : '<tr><td colspan="6" class="empty-admin">No orders placed yet.</td></tr>';
-    } catch(err){ $('orders-body').innerHTML=`<tr><td colspan="6" class="empty-admin">${esc(err.message)}</td></tr>`; }
+  let orderRecords=[], ordersBusy=false, ordersReady=false;
+  const paymentLabels={paid:'Paid',demo:'Demo · not charged',refunded:'Refunded',partially_refunded:'Partially refunded',pending:'Pending payment',payment_failed:'Payment failed',checkout_error:'Checkout failed',checkout_expired:'Checkout expired',expired:'Expired'};
+  const fulfillmentLabels={unfulfilled:'Unfulfilled',processing:'Processing',shipped:'Shipped',delivered:'Delivered'};
+  const paymentLabel=status=>paymentLabels[status]||String(status||'Unknown').replaceAll('_',' ');
+  function ordersFeedback(copy,state=''){
+    const el=$('orders-feedback');el.textContent=copy;el.dataset.state=state;
   }
-  $('orders-body').addEventListener('click',async e=>{
-    const sync=e.target.closest('[data-sync-refund]');
-    if(sync){
-      sync.disabled=true;sync.textContent='Checking Stripe…';
-      try{
-        const result=await api('/api/admin/orders/'+encodeURIComponent(sync.dataset.syncRefund)+'/sync-stripe-refunds',{method:'POST'});
-        await loadOrders();summary();
-        alert('Stripe verified: '+result.status.replace('_',' ')+' · '+money(result.refunded_cents)+' refunded.');
-      }catch(err){alert('Refund sync failed: '+err.message);sync.disabled=false;sync.textContent='Sync Stripe refunds';}
-      return;
+  function orderControls(){
+    $('refresh-orders').disabled=ordersBusy;
+    $('orders-table-wrap').setAttribute('aria-busy',String(ordersBusy));
+    $('orders-body').querySelectorAll('button,input,select').forEach(el=>el.disabled=ordersBusy||!ordersReady||el.dataset.locked==='true');
+  }
+  function orderRow(o){
+    const simulated=o.status==='demo', changeable=simulated||o.status==='paid';
+    const id=esc(o.id), short=esc(String(o.id).slice(0,8)), url='/api/admin/orders/'+encodeURIComponent(o.id);
+    const status=o.fulfillment_status||'unfulfilled';
+    const addr=o.shipping_details?.address||o.shipping_details?.address_details||o.shipping_details?.shipping_details?.address||{};
+    const address=[o.shipping_details?.name,addr.line1,addr.line2,[addr.city,addr.state,addr.postal_code].filter(Boolean).join(' '),addr.country].filter(Boolean).map(line=>'<span>'+esc(line)+'</span>').join('');
+    const paymentNote=o.status==='refunded'?'Refunded in full · do not ship':o.status==='partially_refunded'?'Partially refunded · review before fulfillment':'Fulfillment unavailable for this payment status.';
+    const controls=changeable?'<div class="order-actions"><label>Delivery status<select data-fulfillment="'+id+'" data-locked="'+(status==='delivered')+'" aria-label="Fulfillment status for order '+short+'">'+Object.entries(fulfillmentLabels).map(([value,label])=>'<option value="'+value+'" '+(value===status?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label>Carrier<input data-carrier="'+id+'" maxlength="80" placeholder="e.g. USPS" value="'+esc(o.carrier||'')+'"></label><label>Tracking number<input data-tracking="'+id+'" maxlength="120" placeholder="Tracking number" value="'+esc(o.tracking_number||'')+'"></label><button type="button" data-save-fulfillment="'+id+'">Save fulfillment</button><small>'+(simulated?'Demo only · no real shipment':'Use actual shipment information.')+'</small></div>':'<p class="orders-note">'+esc(paymentNote)+'</p><small class="tm-order-tracking-readonly">'+esc(o.carrier||'')+(o.tracking_number?' · '+esc(o.tracking_number):'')+'</small>';
+    const sync=o.payment_mode==='stripe'&&['paid','partially_refunded','refunded'].includes(o.status)?'<button class="btn btn-outline" type="button" data-sync-refund="'+id+'">Sync Stripe refunds</button>':'';
+    const recorded=Number(o.paid_total_cents)||0;
+    const total=recorded||Math.max(0,(Number(o.subtotal_cents)||0)+(Number(o.shipping_cents)||0)+(Number(o.tax_cents)||0)-(Number(o.discount_cents)||0));
+    const paymentClass=o.status==='paid'?'paid':simulated?'demo':['refunded','partially_refunded'].includes(o.status)?'refunded':'unpaid';
+    const items=(o.items||[]).map(item=>'<li>'+esc(item.name)+' <span>× '+esc(Number(item.qty)||0)+'</span></li>').join('');
+    return '<tr data-order-id="'+id+'"><td data-label="Order"><strong>#'+short+'</strong><small>'+esc((o.created_at||'').slice(0,10))+'</small><button type="button" class="tm-order-copy" data-copy-order="'+id+'">Copy full ID</button></td><td data-label="Customer"><strong>'+esc(o.email||'No email')+'</strong><div class="order-address">'+address+'</div></td><td data-label="Items"><ul class="tm-order-items">'+items+'</ul></td><td data-label="Total"><strong>'+money(total)+'</strong><small>'+(simulated?'Demo total · not charged':recorded?'Recorded payment total':'Order total · payment not confirmed')+'</small>'+(o.tax_cents?'<small>Sales tax '+money(o.tax_cents)+'</small>':'')+(o.refunded_cents?'<small>Refunded '+money(o.refunded_cents)+'</small>':'')+'</td><td data-label="Payment"><span class="status-pill tm-order-payment '+paymentClass+'">'+esc(paymentLabel(o.status))+'</span></td><td data-label="Fulfillment / tracking"><details class="tm-order-detail"><summary>'+esc(fulfillmentLabels[status]||status)+'</summary>'+controls+'<div class="tm-order-email-links"><a class="v6-preview-email" href="'+url+'/email-preview" target="_blank" rel="noopener">Order email preview</a><a class="v6-preview-email" href="'+url+'/email-preview?kind=shipping_update" target="_blank" rel="noopener">Shipping email preview</a></div><div class="stripe-reconcile-action">'+sync+'</div><p class="tm-order-row-feedback" role="status"></p></details></td></tr>';
+  }
+  function filterOrders(){
+    if(!ordersReady)return;
+    const search=$('orders-search').value.trim().toLowerCase(), payment=$('orders-payment-filter').value, delivery=$('orders-fulfillment-filter').value;
+    let count=0;
+    $('orders-body').querySelectorAll('[data-order-id]').forEach(row=>{
+      const o=orderRecords.find(record=>String(record.id)===row.dataset.orderId);
+      if(!o)return;
+      const match=[o.id,o.email,...(o.items||[]).map(item=>item.name)].some(value=>String(value||'').toLowerCase().includes(search));
+      const isRefund=['refunded','partially_refunded'].includes(o.status);
+      const payMatch=payment==='all'||(payment==='refunded'?isRefund:payment==='unpaid'?!isRefund&&!['paid','demo'].includes(o.status):o.status===payment);
+      row.hidden=!(match&&payMatch&&(delivery==='all'||(o.fulfillment_status||'unfulfilled')===delivery));
+      if(!row.hidden)count++;
+    });
+    $('orders-count').textContent=count+' of '+orderRecords.length+' orders'+(!count&&orderRecords.length?' · No matching orders':'');
+  }
+  async function refreshOrderData(){
+    try{
+      orderRecords=await api('/api/admin/orders');
+      ordersReady=true;
+      $('orders-body').innerHTML=orderRecords.length?orderRecords.map(orderRow).join(''):'<tr class="tm-orders-empty"><td colspan="6">No orders placed yet.</td></tr>';
+      filterOrders();ordersFeedback('');return true;
+    }catch{
+      ordersReady=false;orderRecords=[];
+      $('orders-body').innerHTML='<tr class="tm-orders-empty"><td colspan="6">Unable to load orders.</td></tr>';
+      $('orders-count').textContent='Orders unavailable';
+      ordersFeedback('Unable to refresh orders. Please try again.','error');return false;
     }
-    const btn=e.target.closest('[data-save-fulfillment]');if(!btn)return;
-    const id=btn.dataset.saveFulfillment;
-    const status=document.querySelector('[data-fulfillment="'+id+'"]')?.value;
-    const carrier=document.querySelector('[data-carrier="'+id+'"]')?.value||'';
-    const tracking_number=document.querySelector('[data-tracking="'+id+'"]')?.value||'';
-    btn.disabled=true;btn.textContent='Saving…';
-    try {await api('/api/admin/orders/'+id+'/fulfillment',{method:'PATCH',body:JSON.stringify({status,carrier,tracking_number})});await loadOrders();summary();}
-    catch(err){alert(err.message);btn.disabled=false;btn.textContent='Save fulfillment';}
+  }
+  async function loadOrders(){
+    if(ordersBusy)return;
+    ordersBusy=true;orderControls();ordersFeedback('Refreshing orders…');
+    try{await refreshOrderData();}finally{ordersBusy=false;orderControls();}
+  }
+  $('orders-search').addEventListener('input',filterOrders);
+  $('orders-payment-filter').addEventListener('change',filterOrders);
+  $('orders-fulfillment-filter').addEventListener('change',filterOrders);
+  $('orders-body').addEventListener('click',async e=>{
+    const copy=e.target.closest('[data-copy-order]');
+    if(copy){try{await navigator.clipboard.writeText(copy.dataset.copyOrder);ordersFeedback('Order ID copied.','success');}catch{ordersFeedback('Full order ID: '+copy.dataset.copyOrder);}return;}
+    const sync=e.target.closest('[data-sync-refund]'),btn=e.target.closest('[data-save-fulfillment]'),action=sync||btn;
+    if(!action||ordersBusy||!ordersReady||action.disabled)return;
+    const row=action.closest('[data-order-id]'),id=row.dataset.orderId;
+    const o=orderRecords.find(record=>String(record.id)===id);
+    if(!o)return;
+    const feedback=row.querySelector('.tm-order-row-feedback');
+    let payload;
+    if(btn){
+      payload={status:row.querySelector('[data-fulfillment]').value,carrier:row.querySelector('[data-carrier]').value.trim(),tracking_number:row.querySelector('[data-tracking]').value.trim()};
+      if(!/^[A-Za-z0-9 _.-]{0,80}$/.test(payload.carrier)||!/^[A-Za-z0-9 _/#.-]{0,120}$/.test(payload.tracking_number)){feedback.textContent='Enter a valid carrier and tracking number.';feedback.dataset.state='error';return;}
+    }
+    ordersBusy=true;orderControls();feedback.textContent=sync?'Checking existing Stripe refunds…':'Saving fulfillment…';feedback.dataset.state='';
+    try{
+      const url='/api/admin/orders/'+encodeURIComponent(id);
+      const result=await api(url+(sync?'/sync-stripe-refunds':'/fulfillment'),sync?{method:'POST'}:{method:'PATCH',body:JSON.stringify(payload)});
+      // Replace only the updated row, preserving unsaved fields in other orders.
+      let updated=result;
+      if(sync){
+        try{const records=await api('/api/admin/orders');updated=records.find(record=>String(record.id)===id);}
+        catch{updated=null;}
+      }
+      const message=sync?'Stripe verified: '+paymentLabel(result.status)+' · '+money(result.refunded_cents)+' refunded.':'Fulfillment updated.';
+      if(updated&&String(updated.id)===id){
+        orderRecords=orderRecords.map(record=>String(record.id)===id?updated:record);
+        row.outerHTML=orderRow(updated);
+        const next=[...$('orders-body').querySelectorAll('[data-order-id]')].find(el=>el.dataset.orderId===id);
+        if(next){next.querySelector('details').open=true;next.querySelector('summary').focus();}
+        filterOrders();ordersFeedback(message,'success');
+      }else{
+        ordersReady=false;ordersFeedback(message+' Refresh orders before making another change.','error');
+      }
+      summary();
+    }catch(err){feedback.textContent=err.message||'Unable to update order.';feedback.dataset.state='error';}
+    finally{ordersBusy=false;orderControls();}
   });
   $('inventory-body').addEventListener('click', async e => {
     const adjust=e.target.closest('[data-adjust]'), edit=e.target.closest('[data-edit]'), archive=e.target.closest('[data-archive]'), remove=e.target.closest('[data-delete]');
