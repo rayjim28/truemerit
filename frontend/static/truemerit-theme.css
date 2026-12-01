@@ -1486,3 +1486,33 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 #forgot-form .tm-forgot-result .v6-forgot-btn{margin:0;color:#f4e4c8;line-height:1.5}
 #forgot-form #forgot-back{justify-self:start;margin-top:4px}
 @media(max-width:450px){#forgot-form .tm-forgot-result{padding:16px}}
+
+/* Customer password reset */
+.tm-reset-body .tm-reset{box-sizing:border-box;width:calc(100% - 32px);max-width:570px;margin:clamp(28px,6vw,76px) auto;padding:clamp(22px,5vw,44px);border:1px solid #537399;border-radius:16px;background:#082956;box-shadow:0 12px 36px #04172d33}
+.tm-reset h1{font-size:clamp(2rem,5vw,3rem);line-height:1.14;letter-spacing:-.04em;color:#fff;margin:12px 0 16px}
+.tm-reset .account-eyebrow{font-size:.75rem;letter-spacing:.12em;font-weight:800;color:var(--tm-orange)}
+.tm-reset p{color:#d7e5f3;font-size:1rem;line-height:1.65;margin:0 0 20px}
+.tm-reset #reset-fields{display:grid;min-width:0;gap:8px;padding:0;margin:0;border:0}
+.tm-reset #reset-form{max-width:none;gap:0}
+.tm-reset #reset-form label{color:#e5eef8;font-size:.95rem;line-height:1.5;letter-spacing:0;margin-top:12px}
+.tm-reset #reset-form input{box-sizing:border-box;width:100%;min-width:0;min-height:52px;padding:14px 15px;border:1px solid #7291b4;border-radius:8px;font-size:1rem;color:#fff;background:#10365f}
+.tm-reset #reset-form input[aria-invalid="true"]{border-color:#ffb5a3}
+.tm-reset .tm-reset-password{position:relative;min-width:0}
+.tm-reset .tm-reset-password input{padding-right:82px!important}
+.tm-reset #reset-visibility{position:absolute;right:6px;top:4px;bottom:4px;min-width:64px;min-height:44px;padding:8px;border:0;border-radius:6px;background:transparent;color:#f4f8fc;font-size:.875rem;font-weight:750;cursor:pointer}
+.tm-reset #reset-visibility:hover{background:#234c75}
+.tm-reset #reset-hint{font-size:.875rem;color:#c0d2e4;margin:0}
+.tm-reset .tm-reset-error{font-size:.875rem;line-height:1.5;color:#ffb9aa;overflow-wrap:anywhere}
+.tm-reset .tm-reset-error:empty,.tm-reset #reset-feedback:empty{display:none}
+.tm-reset .tm-reset-primary{display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:14px 18px;margin-top:12px;border-radius:8px;font-size:1rem;line-height:1.4;font-weight:800;text-decoration:none;text-align:left;white-space:normal;color:#082956;background:var(--tm-orange)}
+.tm-reset .tm-reset-primary:hover:not(:disabled){background:var(--tm-orange-hover)}
+.tm-reset .tm-reset-primary:disabled{background:#d4e2ee;color:#325a7b;cursor:wait}
+.tm-reset #reset-feedback{padding:12px 14px;margin:16px 0 0;border-radius:8px;background:#163d65;color:#edf5fc;font-size:.95rem;line-height:1.6;overflow-wrap:anywhere}
+.tm-reset #reset-feedback[data-state="error"]{background:#512a30;color:#ffd3c6}
+.tm-reset .tm-reset-state{margin:20px 0 0;padding:clamp(16px,4vw,24px);border:1px solid #7291b4;border-radius:10px;background:#123e6b}
+.tm-reset .tm-reset-state h2{margin:0 0 10px;font-size:1.35rem;line-height:1.3;color:#fff}
+.tm-reset .tm-reset-state p{margin:0 0 14px}
+.tm-reset #reset-success{border-color:#639784;background:#164b40}
+.tm-reset .tm-reset-support{margin:24px 0 0;font-size:.875rem;color:#c0d2e4}
+.tm-reset .tm-reset-support a{color:#f6bc8e;text-decoration:underline;text-underline-offset:3px}
+.tm-reset [hidden]{display:none!important}
