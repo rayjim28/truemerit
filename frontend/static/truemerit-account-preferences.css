@@ -1,0 +1,27 @@
+/* Email preferences on the signed-in account. */
+.tm-account-signed-in #account-email-updates{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:36px;align-items:start;padding:28px;margin:24px 0 0;border:1px solid #c8dbea;border-radius:14px;background:#f8fbff;color:#123557;scroll-margin-top:24px}
+.tm-account-signed-in #account-email-updates>div{min-width:0}
+.tm-account-signed-in #account-email-updates .tm-preferences-kicker{color:#235784;font-size:.75rem;font-weight:800;line-height:1.5;letter-spacing:.12em;margin:0 0 12px}
+.tm-account-signed-in #account-email-updates h2{font-size:1.75rem;line-height:1.3;letter-spacing:-.025em;color:#102f52;margin:0 0 14px}
+.tm-account-signed-in #account-email-updates p{font-size:1rem;line-height:1.65;color:#506b83;margin:0 0 18px}
+.tm-account-signed-in #account-email-updates .tm-preferences-note{margin:24px 0 0;padding:18px 0 0;border-top:1px solid #d5e3ef;font-size:.875rem;line-height:1.65}
+.tm-account-signed-in #account-email-updates .tm-preferences-panel{padding:24px;border:1px solid #c8dbea;border-radius:10px;background:#fff;min-width:0}
+.tm-account-signed-in #account-email-updates .tm-preferences-label{font-size:.875rem;font-weight:750;line-height:1.5;margin:0 0 6px;color:#325a7b}
+.tm-account-signed-in #account-email-updates .tm-preferences-email{font-size:1rem;line-height:1.6;color:#123557;overflow-wrap:anywhere;margin-bottom:18px}
+.tm-account-signed-in #account-email-updates #marketing-status{display:inline-flex;max-width:100%;padding:6px 10px;margin:0 0 16px;border:1px solid #b8cfe1;border-radius:7px;background:#edf4fa;color:#325a7b;font-size:.875rem;font-weight:750;line-height:1.5}
+.tm-account-signed-in #account-email-updates #marketing-status[data-state="confirmed"]{color:#176334;background:#edf8f0;border-color:#a4cfb2}
+.tm-account-signed-in #account-email-updates #marketing-status[data-state="pending"]{color:#913a16;background:#fff3e8;border-color:#e8c8ae}
+.tm-account-signed-in #account-email-updates .tm-preferences-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.tm-account-signed-in #account-email-updates .tm-preferences-primary{display:inline-flex;align-items:center;justify-content:center;min-height:50px;max-width:100%;padding:12px 18px;border:1px solid var(--tm-orange);border-radius:8px;background:var(--tm-orange);color:#082956;font:800 1rem/1.5 var(--font,'Manrope',Arial,sans-serif);text-decoration:none;text-align:center;white-space:normal;cursor:pointer}
+.tm-account-signed-in #account-email-updates .tm-preferences-primary:hover:not(:disabled){background:var(--tm-orange-hover);border-color:var(--tm-orange-hover);color:#082956;text-decoration:none}
+.tm-account-signed-in #account-email-updates .tm-preferences-primary:disabled{background:#edf2f7;border-color:#c5d8e8;color:#526c85;cursor:wait}
+.tm-account-signed-in #account-email-updates .tm-preferences-refresh{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:8px 0;border:0;background:none;color:#125b93;font:750 .875rem/1.5 var(--font,'Manrope',Arial,sans-serif);text-decoration:underline;text-underline-offset:3px;white-space:normal;cursor:pointer}
+.tm-account-signed-in #account-email-updates .tm-preferences-refresh:disabled{color:#526c85;cursor:wait}
+.tm-account-signed-in #account-email-updates #marketing-feedback{padding:14px 16px;margin:18px 0 0;border:1px solid #e8c8ae;border-radius:9px;background:#fff3e8;color:#913a16;font-size:1rem;line-height:1.65;overflow-wrap:anywhere}
+.tm-account-signed-in #account-email-updates #marketing-feedback:empty{display:none}
+.tm-account-signed-in #account-email-updates #marketing-feedback[data-state="success"]{background:#edf8f0;color:#235c3c;border-color:#a4cfb2}
+.tm-account-signed-in #account-email-updates #marketing-feedback[data-state="loading"]{background:#edf4fa;color:#325a7b;border-color:#c5d8e8}
+.tm-account-signed-in #account-email-updates .tm-preferences-support{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:8px 0;color:#125b93;font-size:.875rem;font-weight:750;line-height:1.5;text-underline-offset:3px}
+.tm-account-signed-in #account-email-updates button:focus-visible,.tm-account-signed-in #account-email-updates a:focus-visible,.tm-account-signed-in #account-email-updates #marketing-status:focus-visible{outline:3px solid #21649a;outline-offset:3px}
+@media(max-width:760px){.tm-account-signed-in #account-email-updates{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media(max-width:550px){.tm-account-signed-in #account-email-updates{padding:22px 18px;margin-top:20px}.tm-account-signed-in #account-email-updates .tm-preferences-panel{padding:20px 16px}.tm-account-signed-in #account-email-updates .tm-preferences-actions{align-items:stretch;flex-direction:column;gap:10px}.tm-account-signed-in #account-email-updates .tm-preferences-primary{width:100%}}

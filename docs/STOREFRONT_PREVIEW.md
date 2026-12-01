@@ -9,8 +9,11 @@ Product pages, the shopping bag, checkout, confirmation, guest lookup, and
 order details were reviewed and merged in PR #44 at
 `3b06870a5aadbbdae5b5fa5c0816557b8764fa8b`.
 
-Use `feature/truemerit-account-polish` for the continuing account work. It starts
-from that reviewed merge. Review one section at a time at phone and desktop
+Account overview, order history, and security were reviewed and merged in
+PR #45 at `432650db04a915dfd32be85ae43ff90e08b82f42`.
+
+Use `feature/truemerit-account-polish` for the continuing account work. It now
+continues from that reviewed merge. Review one section at a time at phone and desktop
 widths, then merge the next set of changes after review.
 
 ## Local browser review
@@ -82,9 +85,10 @@ one, two, and three suggestions without changing the owner's listings.
 | Order confirmation | Reviewed; merged in PR #44 |
 | Guest order lookup | Reviewed; merged in PR #44 |
 | Order details and delivery tracking | Reviewed; merged in PR #44 |
-| Account overview and order history | Reviewed; on the account branch |
-| Account security | Ready for desktop and mobile review |
-| Email update preferences | Next after account security review; not started |
+| Account overview and order history | Reviewed; merged in PR #45 |
+| Account security | Reviewed; merged in PR #45 |
+| Email update preferences | Ready for desktop and mobile review |
+| Saved products | Next after email preference review; not started |
 
 For the shopping bag, open **Cart** from the storefront. Check item names,
 unit prices and line totals, quantity and Remove controls, the empty state,
@@ -193,6 +197,18 @@ clear feedback. Password changes and verification cannot submit concurrently.
 Browser review uses synthetic passwords and simulated responses, so no real
 credentials are changed and no verification email is sent. Continue with email
 update preferences after this section has been reviewed.
+
+For email preferences, open `/account#account-email-updates` after signing in.
+Check subscribed, confirmation-needed, unsubscribed, and not-subscribed states.
+Customers can unsubscribe or cancel a pending signup; signup and resubscription
+continue through the storefront’s explicit consent form. A request failure or
+unknown response never becomes “Not subscribed.” Refresh and retry are available;
+an expired session offers sign-in. Successful changes require the server’s
+unsubscribed response and focus the updated status. Duplicate requests are
+blocked. Marketing preferences do not affect order or security emails.
+
+Browser review uses sample accounts and simulated requests. No real subscription
+is changed and no email is sent. Review saved products next.
 
 ### Featured picks
 

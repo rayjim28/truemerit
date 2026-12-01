@@ -48,20 +48,6 @@
       const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to request reset.');feedback.textContent=d.message;
     }catch(err){feedback.textContent=err.message}finally{btn.disabled=false;}
   });
-  const marketingStatus=$('marketing-status');
-  if(marketingStatus){
-    const optOut=$('marketing-opt-out');
-    fetch('/api/account/marketing').then(r=>r.json()).then(d=>{
-      const statuses={confirmed:'Subscribed to TrueMerit updates.',pending:'Confirmation pending; marketing emails are not active.',unsubscribed:'Unsubscribed.',not_subscribed:'Not subscribed.'};
-      marketingStatus.textContent=statuses[d.status]||'Not subscribed.';
-      optOut.hidden=!['confirmed','pending'].includes(d.status);
-    }).catch(()=>{marketingStatus.textContent='Could not load marketing preferences.';});
-    optOut.addEventListener('click',async()=>{
-      optOut.disabled=true;
-      try{const r=await fetch('/api/account/marketing/unsubscribe',{method:'POST'});if(!r.ok)throw Error('Unable to update preferences.');optOut.hidden=true;marketingStatus.textContent='Unsubscribed.';}
-      catch(err){marketingStatus.textContent=err.message;optOut.disabled=false;}
-    });
-  }
   const favorites=$('favorite-items');
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
   const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

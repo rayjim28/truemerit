@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Account | TrueMerit Cleaning Supplies</title><meta name="description" content="Sign in, create an account or view your TrueMerit orders.">
-<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2">{% endif %}</head>
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1">{% endif %}</head>
 <body class="account-body{% if customer %} tm-account-signed-in{% endif %}">
 {% if account_testing %}<div class="announcement" role="status">TrueMerit ACCOUNT TESTING — Online orders are coming soon. Only the authorized tester can register.</div>{% endif %}
 <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="account-back" href="/">{% if customer %}Back to shop{% else %}← Back to shop{% endif %}</a></header>
@@ -49,7 +49,15 @@
     <div id="password-result" class="tm-security-result" hidden><h3 id="password-result-title" tabindex="-1" aria-describedby="password-result-copy">Password updated.</h3><p id="password-result-copy"></p><a class="tm-security-primary" href="/account">Sign in again</a></div>
   </div>
 </section>
-<section class="account-orders v73-marketing-settings"><div class="account-eyebrow">YOUR PREFERENCES</div><h2>Email updates</h2><p id="marketing-status">Checking subscription…</p><button type="button" class="v73-detail-favorite" id="marketing-opt-out" hidden>Stop marketing emails</button><p>To subscribe or resubscribe, use the consent form on the <a href="/#truemerit-updates">storefront</a>.</p></section>
+<section class="account-orders v73-marketing-settings" id="account-email-updates" aria-labelledby="email-updates-title" aria-busy="true">
+  <div><p class="tm-preferences-kicker">YOUR PREFERENCES</p><h2 id="email-updates-title">Email updates</h2><p>Occasional product news, helpful cleaning essentials, and special offers. Choose whether you’d like to hear from us.</p><p class="tm-preferences-note">These preferences cover marketing emails. Order confirmations and account security emails are handled separately.</p></div>
+  <div class="tm-preferences-panel"><p class="tm-preferences-label">Updates for</p><p class="tm-preferences-email">{{ customer.email }}</p>
+    <p id="marketing-status" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" data-state="loading">Checking status…</p><p id="marketing-description">Loading your saved email preference.</p>
+    <div class="tm-preferences-actions"><button type="button" class="tm-preferences-primary" id="marketing-opt-out" hidden disabled>Unsubscribe</button><a id="marketing-join" class="tm-preferences-primary" href="/#truemerit-updates" hidden>Join email updates</a><a id="marketing-signin" class="tm-preferences-primary" href="/account" hidden>Sign in again</a><button type="button" id="marketing-refresh" class="tm-preferences-refresh" disabled>Refresh status</button></div>
+    <p id="marketing-feedback" role="status" aria-live="polite" aria-atomic="true"></p><a class="tm-preferences-support" href="/information/contact">Need help? Contact TrueMerit</a>
+    <noscript><p>Turn on JavaScript to manage your email preference. To sign up, use the <a href="/#truemerit-updates">storefront consent form</a>.</p></noscript>
+  </div>
+</section>
 <section class="v73-favorites account-orders" id="account-favorites"><div class="account-eyebrow">SAVED FOR LATER</div><h2>Your favorites</h2><p>Keep the cleaning essentials you want to revisit in one place.</p><div id="favorite-items" class="v73-favorite-list"><span>Loading saved products…</span></div></section>
 
   <footer class="tm-account-footer"><p>TrueMerit Cleaning Supplies</p><a href="/information/contact">Contact TrueMerit</a></footer>
@@ -62,6 +70,6 @@
 <div class="account-feedback" id="account-feedback" role="status" aria-live="polite"></div><p class="account-security">🔒 Passwords are securely hashed. {% if account_testing %}Customer account testing only; online purchases are not available yet.{% else %}Demo checkout never collects card information.{% endif %}</p>
 </section><aside class="account-brand-panel"><div class="account-art"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Essentials"></div><div class="account-brand-caption"><span>TRUEMERIT CLEANING SUPPLIES</span><h2>Products you<br>can trust.</h2><p>ESSENTIALS FOR LIFE'S EVERYDAY MOMENTS</p></div></aside></main>
 {% endif %}
-<script src="/static/js/account.js?v=account-security-1" defer></script>
-{% if customer %}<script src="/static/js/account-security.js?v=2" defer></script>{% endif %}
+<script src="/static/js/account.js?v=account-preferences-1" defer></script>
+{% if customer %}<script src="/static/js/account-security.js?v=2" defer></script><script src="/static/js/account-preferences.js?v=1" defer></script>{% endif %}
 </body></html>
