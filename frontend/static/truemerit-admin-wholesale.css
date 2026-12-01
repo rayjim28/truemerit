@@ -14,8 +14,8 @@
 #tab-wholesale input::placeholder{color:#526c85;opacity:1}
 #tab-wholesale .tm-wholesale-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin:14px 0}
 #tab-wholesale .tm-wholesale-meta p,#tab-wholesale .tm-wholesale-help{margin:0;color:#345675;font-size:.875rem;line-height:1.6}
-#tab-wholesale [data-state="error"]{color:#982f36}
-#tab-wholesale [data-state="success"]{color:#24633c}
+#tab-wholesale .tm-wholesale-meta p[data-state="error"],#tab-wholesale .tm-wholesale-reply-feedback[data-state="error"]{color:#982f36}
+#tab-wholesale .tm-wholesale-meta p[data-state="success"],#tab-wholesale .tm-wholesale-reply-feedback[data-state="success"]{color:#24633c}
 #tab-wholesale .tm-wholesale-entry{padding:clamp(16px,2.5vw,24px);border:1px solid #c5daed;border-radius:12px;background:#fff;color:#082956;min-width:0}
 #tab-wholesale .tm-wholesale-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 #tab-wholesale .tm-wholesale-card-head>div{min-width:0}
