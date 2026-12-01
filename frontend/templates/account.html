@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Account | TrueMerit Cleaning Supplies</title><meta name="description" content="Sign in, create an account or view your TrueMerit orders.">
-<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-register-1">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}</head>
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-recovery-1">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}</head>
 <body class="account-body{% if customer %} tm-account-signed-in{% endif %}">
 {% if account_testing %}<div class="announcement" role="status">TrueMerit ACCOUNT TESTING — Online orders are coming soon. Only the authorized tester can register.</div>{% endif %}
 <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="account-back" href="/">{% if customer %}Back to shop{% else %}Back to shop{% endif %}</a></header>
@@ -82,7 +82,21 @@
   <button class="btn btn-gold" type="submit"><span id="login-submit-label">Sign in</span><span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button>
   <button id="forgot-open" type="button" class="v6-forgot-btn">Forgot your password?</button>
   <noscript><p>Turn on JavaScript to sign in to your account.</p></noscript>
-</form><form id="forgot-form" class="account-form" method="post" action="/api/account/forgot-password" hidden><label for="forgot-email">YOUR ACCOUNT EMAIL</label><input id="forgot-email" type="email" maxlength="255" placeholder="you@example.com" required><button class="btn btn-gold" type="submit">Request reset link <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></button><button id="forgot-back" type="button" class="v6-forgot-btn">← Back to sign in</button></form>
+</form><form id="forgot-form" class="account-form" method="post" action="/api/account/forgot-password" novalidate aria-describedby="account-feedback" hidden>
+  <div class="tm-register-intro"><h2>Forgot your password?</h2><p>Enter the email address associated with your account to request a secure password reset link.</p></div>
+  <label for="forgot-email">Email address</label>
+  <input id="forgot-email" name="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" required aria-describedby="forgot-email-error">
+  <span id="forgot-email-error" class="tm-signin-error" aria-live="polite"></span>
+  <button class="btn btn-gold" id="forgot-submit" type="submit"><span id="forgot-submit-label">Send reset link</span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></button>
+  <div id="forgot-result" class="tm-forgot-result" hidden>
+    <h3 id="forgot-result-title" tabindex="-1">Check your inbox</h3>
+    <p>If an account matches that email, reset instructions will be sent when the store email service is active.</p>
+    <p>Check your spam or junk folder, too. Use the newest reset link you receive; it expires after 30 minutes.</p>
+    <button id="forgot-retry" class="v6-forgot-btn" type="button">Use a different email or request again</button>
+  </div>
+  <button id="forgot-back" type="button" class="v6-forgot-btn">Back to sign in</button>
+  <noscript><p>Turn on JavaScript to request a password reset link.</p></noscript>
+</form>
 <form id="customer-register" class="account-form" method="post" action="/api/account/register" novalidate aria-describedby="account-feedback" hidden>
   <div class="tm-register-intro"><h2>Create your account</h2><p>Save your favorites, track your orders, and make your next checkout easier.</p></div>
   <p id="register-checkout-note" class="tm-signin-note" hidden>Create an account to return to your checkout. Your bag stays with you.</p>
@@ -106,6 +120,6 @@
 <div class="account-feedback" id="account-feedback" role="status" aria-live="polite" aria-atomic="true"></div><p class="account-security">Need help accessing your account? <a href="/information/contact">Contact TrueMerit</a>. {% if account_testing %}Customer account testing only; online purchases are not available yet.{% endif %}</p>
 </section><aside class="account-brand-panel"><div class="account-art"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Essentials"></div><div class="account-brand-caption"><span>TRUEMERIT CLEANING SUPPLIES</span><h2>Products you<br>can trust.</h2><p>ESSENTIALS FOR LIFE'S EVERYDAY MOMENTS</p></div></aside></main>
 {% endif %}
-<script src="/static/js/account.js?v=account-register-1" defer></script>
+<script src="/static/js/account.js?v=account-recovery-1" defer></script>
 {% if customer %}<script src="/static/js/account-security.js?v=2" defer></script><script src="/static/js/account-preferences.js?v=1" defer></script><script src="/static/js/account-favorites.js?v=1" defer></script>{% endif %}
 </body></html>
