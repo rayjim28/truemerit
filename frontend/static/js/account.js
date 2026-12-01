@@ -11,7 +11,30 @@
   const loginVisibility = $('login-visibility');
   const loginLabel = $('login-submit-label');
   const forgot = $('forgot-form');
+  const registrationFields = ['register-name', 'register-email', 'register-password', 'register-confirm'].map($);
+  const registerVisibility = $('register-visibility');
+  const registerLabel = $('register-submit-label');
+  const registerDefaultLabel = afterAuth === '/checkout' ? 'Create account and continue to checkout' : 'Create account';
   let authBusy = false;
+  function showRegisterPasswords(visible) {
+    registrationFields.slice(2).forEach(field => { field.type = visible ? 'text' : 'password'; });
+    registerVisibility.textContent = visible ? 'Hide' : 'Show';
+    registerVisibility.setAttribute('aria-label', visible ? 'Hide passwords' : 'Show passwords');
+    registerVisibility.setAttribute('aria-pressed', String(visible));
+  }
+  function validateRegistration() {
+    const [name, email, password, confirm] = registrationFields;
+    const errors = [
+      name.value.trim().length < 2 || name.value.length > 100 ? 'Enter your full name (2–100 characters).' : '',
+      email.value.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? 'Enter a valid email address.' : '',
+      password.value.length < 12 || password.value.length > 128 ? 'Use 12–128 characters for your password.' : '',
+      !confirm.value ? 'Confirm your password.' : confirm.value !== password.value ? 'Passwords do not match.' : ''
+    ];
+    registrationFields.forEach((field, index) => setLoginError(field, errors[index]));
+    const first = errors.findIndex(Boolean);
+    if (first !== -1) registrationFields[first].focus();
+    return first === -1;
+  }
   function showFeedback(message, state = '') {
     feedback.textContent = message;
     feedback.dataset.state = state;
@@ -41,6 +64,8 @@
     $('tab-register').setAttribute('aria-selected', String(toRegister));
     clearLoginErrors();
     hidePassword();
+    registrationFields.forEach(field => setLoginError(field, ''));
+    showRegisterPasswords(false);
     showFeedback('');
   }
   if (signin && register) {
@@ -50,6 +75,14 @@
     const defaultLabel = checkout ? 'Sign in and continue to checkout' : 'Sign in';
     loginLabel.textContent = defaultLabel;
     loginVisibility.hidden = false;
+    $('register-checkout-note').hidden = !checkout;
+    registerLabel.textContent = registerDefaultLabel;
+    registerVisibility.hidden = false;
+    registerVisibility.addEventListener('click', () => showRegisterPasswords(registrationFields[2].type === 'password'));
+    registrationFields.forEach(field => field.addEventListener('input', () => {
+      setLoginError(field, '');
+      if (field === registrationFields[2]) setLoginError(registrationFields[3], '');
+    }));
     loginVisibility.addEventListener('click', () => {
       const visible = loginPassword.type === 'password';
       loginPassword.type = visible ? 'text' : 'password';
@@ -79,13 +112,16 @@
           (emailError ? loginEmail : loginPassword).focus();
           return;
         }
-      } else if (data.password !== $('register-confirm').value) {
-        showFeedback('Passwords do not match.', 'error'); return;
+      } else {
+        if (!validateRegistration()) return;
+        data.full_name = data.full_name.trim();
+        data.email = data.email.trim();
       }
       authBusy = true;
       button.disabled = true;
       form.setAttribute('aria-busy', 'true');
       if (signingIn) loginLabel.textContent = 'Signing in…';
+      else registerLabel.textContent = 'Creating account…';
       showFeedback(signingIn ? 'Signing in…' : 'Creating your account…', 'loading');
       let navigating = false;
       try {
@@ -96,7 +132,10 @@
             ? 'Unable to sign in. Check your email and password and try again.'
             : signingIn && response.status === 429 ? 'Too many attempts. Please try again later.'
             : signingIn ? 'Unable to sign in right now. Please try again.'
-            : typeof result.detail === 'string' ? result.detail : 'Check your information and try again.';
+            : response.status === 409 ? 'An account with that email already exists. Please sign in.'
+            : response.status === 429 ? 'Too many attempts. Please try again later.'
+            : response.status === 403 || response.status === 503 ? 'Account registration is currently unavailable. Please contact TrueMerit for help.'
+            : 'Unable to create your account. Check your information and try again.';
           showFeedback(message, 'error');
           return;
         }
@@ -110,6 +149,7 @@
           button.disabled = false;
           form.setAttribute('aria-busy', 'false');
           if (signingIn) loginLabel.textContent = defaultLabel;
+          else registerLabel.textContent = registerDefaultLabel;
         }
       }
     }
