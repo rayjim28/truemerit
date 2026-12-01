@@ -1516,3 +1516,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .tm-reset .tm-reset-support{margin:24px 0 0;font-size:.875rem;color:#c0d2e4}
 .tm-reset .tm-reset-support a{color:#f6bc8e;text-decoration:underline;text-underline-offset:3px}
 .tm-reset [hidden]{display:none!important}
+
+/* Email verification confirmation */
+.tm-account-signed-in .tm-verification-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:24px 0;padding:clamp(18px,3vw,26px);border:1px solid #a4cfb2;border-radius:14px;background:#edf8f0;color:#235c3c}
+.tm-account-signed-in .tm-verification-banner h2{font-size:1.35rem;line-height:1.3;margin:0 0 8px;color:#176334}
+.tm-account-signed-in .tm-verification-banner p{font-size:.95rem;line-height:1.6;margin:0;color:#325b46}
+.tm-account-signed-in .tm-verification-banner .btn{flex-shrink:0}
+.account-shell .tm-verification-signin{max-width:510px;margin:0 0 20px;padding:18px;border:1px solid #6389b2;border-radius:10px;background:#123e6b;color:#e8f2fc}
+.account-shell .tm-verification-signin h2{font-size:1.2rem;line-height:1.4;margin:0 0 8px}
+.account-shell .tm-verification-signin p{font-size:.95rem;line-height:1.65;margin:0}
+@media(max-width:600px){.tm-account-signed-in .tm-verification-banner{flex-direction:column;align-items:stretch;gap:14px}.tm-account-signed-in .tm-verification-banner .btn{width:100%}}
