@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrueMerit / Store Management</title><link rel="stylesheet" href="/static/style.css?v=launch-11"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/tm-bulk-form.css?v=orange-unified-2">
-{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-admin-analytics.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-inventory.css?v=1">{% endif %}
+{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-admin-analytics.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-inventory.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-product-editor.css?v=1">{% endif %}
 </head><body class="admin-body">
 {% if not authenticated %}
 <div class="login-shell"><div class="login-panel"><a href="/" class="brand"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><div class="login-kicker">ADMIN ACCESS / AUTHORIZED ONLY</div><h1>Welcome<br><em>back.</em></h1><p>Manage products, track your orders, and keep your storefront running smoothly.</p><form id="login-form"><label for="admin-password">ADMIN PASSWORD</label><input id="admin-password" type="password" required placeholder="Enter your password" autocomplete="current-password"><button class="btn btn-gold" type="submit">Sign in to dashboard <span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button><div class="form-status" id="login-status" role="status"></div></form><p class="admin-login-help">This area is for authorized store owners only. Need access restored? Contact the store administrator.</p><a class="return-store" href="/">← Return to storefront</a></div><div class="login-visual"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies logo"><span>OPERATIONS, MADE SIMPLE.</span></div></div>
@@ -103,35 +103,48 @@
 <section id="tab-orders" class="admin-tab" hidden><div class="admin-section-toolbar"><div><h2>Customer orders</h2><p>Preview demo orders separately from verified paid orders. Demo orders never count as revenue.</p></div><button class="btn btn-outline" id="refresh-orders">Refresh orders</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEMS</th><th>TOTAL</th><th>PAYMENT</th><th>FULFILLMENT / TRACKING</th></tr></thead><tbody id="orders-body"></tbody></table></div></section>
 </main></div>
 <div class="modal-underlay" id="product-modal" hidden>
- <div class="product-modal catalog-modal" role="dialog" aria-label="Edit product" aria-modal="true">
-  <div class="modal-heading"><div><div class="section-kicker gold">TRUEMERIT PRODUCT STUDIO</div><h2 id="modal-title">Add a product</h2><p class="catalog-subtitle">Add details now. Publish whenever everything is ready.</p></div><button id="close-modal" type="button" aria-label="Close">×</button></div>
-  <form id="product-form">
-   <div class="catalog-section-title">01 &nbsp; Product information</div>
+ <div class="product-modal catalog-modal" role="dialog" aria-labelledby="modal-title" aria-describedby="product-editor-intro" aria-modal="true">
+  <div class="modal-heading"><div><div class="section-kicker">TRUEMERIT PRODUCT STUDIO</div><h2 id="modal-title" tabindex="-1">Add a product</h2><p class="catalog-subtitle" id="product-editor-intro">Add your product details, photos and publishing preferences.</p></div><button id="close-modal" type="button" aria-label="Close product editor">×</button></div>
+  <form id="product-form" novalidate>
+   <section class="tm-product-editor-section" aria-labelledby="editor-information">
+   <h3 class="catalog-section-title" id="editor-information">01 · Product information</h3>
    <div class="form-grid">
-    <label class="wide">PRODUCT NAME<input name="name" required maxlength="160" placeholder="e.g. Spin Mop Kit"></label>
-    <label>CATEGORY<input name="category" list="odj-categories" maxlength="80" required placeholder="e.g. Mops & Buckets"></label>
-    <datalist id="odj-categories"><option value="Mops & Buckets"><option value="Replacement Parts"><option value="Cloths & Brushes"><option value="Cleaning Essentials"><option value="Accessories"></datalist>
-    <label>PRODUCT CODE / SKU (OPTIONAL)<input name="sku" maxlength="64" placeholder="e.g. TM-MOP-001"></label>
-    <label>PRICE (USD)<input name="price" type="number" step="0.01" min="0" placeholder="Enter later"></label>
-    <label>QUANTITY IN STOCK<input name="stock" type="number" min="0" required value="0"></label>
-    <label>BADGE (OPTIONAL)<input name="badge" maxlength="50" placeholder="NEW / BEST SELLER"></label>
-    <label class="wide">DESCRIPTION<textarea name="description" rows="3" maxlength="2000" placeholder="Describe what customers will receive, materials, dimensions, and what's included."></textarea></label>
+    <label class="wide">Product name <input name="name" required minlength="2" maxlength="160" placeholder="e.g. Spin Mop Kit" aria-describedby="editor-name-error"><span class="tm-editor-error" id="editor-name-error"></span></label>
+    <label>Category <input name="category" list="odj-categories" maxlength="80" required placeholder="e.g. Mops &amp; Buckets" aria-describedby="editor-category-error"><span class="tm-editor-error" id="editor-category-error"></span></label>
+    <datalist id="odj-categories"><option value="Mops &amp; Buckets"><option value="Replacement Parts"><option value="Cloths &amp; Brushes"><option value="Cleaning Essentials"><option value="Accessories"></datalist>
+    <label>Product code / SKU (optional)<input name="sku" maxlength="64" placeholder="e.g. TM-MOP-001" aria-describedby="editor-sku-error"><span class="tm-editor-error" id="editor-sku-error"></span></label>
+    <label>Price (USD)<input name="price" type="number" step="0.01" min="0" max="1000000" inputmode="decimal" placeholder="Enter later" aria-describedby="editor-price-error"><span class="tm-editor-error" id="editor-price-error"></span></label>
+    <label>Quantity in stock<input name="stock" type="number" min="0" max="10000000" step="1" inputmode="numeric" required value="0" aria-describedby="editor-stock-error"><span class="tm-editor-error" id="editor-stock-error"></span></label>
+    <label class="wide">Badge (optional)<input name="badge" maxlength="50" placeholder="e.g. NEW or BEST SELLER"></label>
+    <label class="wide">Description<textarea name="description" rows="4" maxlength="2000" placeholder="Describe the product, materials, dimensions and what's included."></textarea><small id="editor-description-count">0 / 2,000 characters</small></label>
    </div>
-   <div class="catalog-section-title">02 &nbsp; Product photos <span>up to six</span></div>
+   </section>
+   <section class="tm-product-editor-section" aria-labelledby="editor-photos">
+   <h3 class="catalog-section-title" id="editor-photos">02 · Product photos <span id="editor-photo-count">0 / 6 photos</span></h3>
    <div class="catalog-photo-area">
-    <div class="catalog-upload-actions"><label class="catalog-upload-btn" for="product-photos">+ Upload images from phone or computer<input id="product-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><span>JPG · PNG · WebP · max 5 MB each</span></div>
+    <div class="catalog-upload-actions"><button type="button" class="catalog-upload-btn" id="editor-upload">+ Upload photos</button><input id="product-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><span>JPG, PNG or WebP · Up to 5 MB each</span></div>
     <div class="catalog-photo-list" id="photo-preview" aria-live="polite"></div>
-    <div class="catalog-url-row"><input id="image-link" type="url" placeholder="Or paste an HTTPS image link"><button class="btn btn-outline" type="button" id="add-image-link">Add URL</button></div>
-    <p class="catalog-help">The first photo becomes the main product image. Use the arrows to choose its order; remove anything you don't want. Uploaded photos appear after you save.</p>
+    <div class="catalog-url-row"><input id="image-link" type="url" aria-label="HTTPS image URL" placeholder="Paste an HTTPS image link" maxlength="500"><button class="btn btn-outline" type="button" id="add-image-link">Add URL</button></div>
+    <p id="editor-photo-feedback" role="status" aria-live="polite"></p>
+    <p class="catalog-help">The first photo is the main product image. Move photos earlier or later to change their order. New uploads are saved with the product.</p>
    </div>
-   <div class="catalog-section-title">03 &nbsp; Visibility</div>
-   <div class="checks catalog-checks"><label><input type="checkbox" name="active"> Publish in storefront</label><label><input type="checkbox" name="featured"> Feature this product</label><label><input type="checkbox" name="wholesale_available"> Allow wholesale inquiries for this product</label></div>
-   <p class="catalog-help">Leave Publish unchecked to save a private draft. A price is required before a product can go live. The hero automatically shows up to five published, in-stock products with photos, in storefront order. No Featured checkbox is needed for the hero.</p>
-   <div class="form-status" id="product-status" role="status"></div>
-   <div class="form-actions"><button type="button" class="btn btn-outline" id="cancel-product">Cancel</button><button type="submit" class="btn btn-gold" id="save-product">Save product <span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button></div>
+   </section>
+   <section class="tm-product-editor-section" aria-labelledby="editor-visibility">
+   <h3 class="catalog-section-title" id="editor-visibility">03 · Visibility &amp; merchandising</h3>
+   <div class="checks catalog-checks">
+    <label><input type="checkbox" name="active"><span><strong>Publish in storefront</strong><small>Make this product available to customers. A price is required.</small></span></label>
+    <label><input type="checkbox" name="featured"><span><strong>Feature this product</strong><small>Include it in featured product selections when eligible.</small></span></label>
+    <label><input type="checkbox" name="wholesale_available"><span><strong>Allow wholesale inquiries</strong><small>Let businesses request bulk pricing for this product.</small></span></label>
+   </div>
+   <p class="catalog-help">Leave Publish unchecked to keep the product private. The hero automatically shows up to five published, in-stock products with photos, in storefront order.</p>
+   </section>
+   <div class="tm-editor-footer">
+    <div class="form-status" id="product-status" role="status" aria-live="polite"></div>
+    <div class="form-actions"><button type="button" class="btn btn-outline" id="cancel-product">Cancel</button><button type="submit" class="btn btn-gold" id="save-product">Save product</button></div>
+   </div>
   </form>
  </div>
 </div>
 {% endif %}
-<script src="/static/js/admin.js?v=inventory-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=overview-1" defer></script>
+<script src="/static/js/admin.js?v=product-editor-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=overview-1" defer></script>
 </body></html>
