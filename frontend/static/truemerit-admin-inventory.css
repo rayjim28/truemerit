@@ -75,3 +75,5 @@
  #tab-inventory #add-product{width:100%;justify-content:center}
  #tab-inventory .admin-table tr{padding:12px;gap:0 8px}
 }
+
+@media(max-width:360px){#tab-inventory .admin-table tr{grid-template-columns:minmax(0,1fr)}#tab-inventory .admin-table td{grid-column:1/-1}}
