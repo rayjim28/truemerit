@@ -1648,11 +1648,25 @@ def validate_bundle(db: Session, data: BundleInput):
             if not product.active or product.price_cents <= 0:
                 raise HTTPException(400, 'Publish and price all component products before activating this bundle.')
 
+def admin_bundle_data(db: Session, bundle: Bundle):
+    """Expose saved draft components and custom image separately from public availability."""
+    data = bundle_data(db, bundle)
+    data['custom_image_url'] = bundle.image_url or ''
+    data['components'] = []
+    for part in bundle.components:
+        product = db.get(Product, part.product_id)
+        data['components'].append({
+            'id': part.product_id, 'qty': part.quantity,
+            'name': product.name if product else 'Unavailable product',
+        })
+    return data
+
+
 @app.get('/api/admin/bundles')
 def admin_bundles(request: Request):
     require_admin(request)
     with SessionLocal() as db:
-        return [bundle_data(db,b) for b in db.scalars(select(Bundle).order_by(Bundle.id.desc())).all()]
+        return [admin_bundle_data(db,b) for b in db.scalars(select(Bundle).order_by(Bundle.id.desc())).all()]
 
 @app.post('/api/admin/bundles')
 def add_bundle(data: BundleInput, request: Request):
@@ -1662,7 +1676,7 @@ def add_bundle(data: BundleInput, request: Request):
         b = Bundle(**data.model_dump(exclude={'components'}))
         b.components = [BundleComponent(product_id=i.product_id, quantity=i.quantity) for i in data.components]
         db.add(b); db.commit(); db.refresh(b)
-        return bundle_data(db,b)
+        return admin_bundle_data(db,b)
 
 @app.patch('/api/admin/bundles/{bundle_id}')
 def edit_bundle(bundle_id: int, data: BundleInput, request: Request):
@@ -1675,7 +1689,7 @@ def edit_bundle(bundle_id: int, data: BundleInput, request: Request):
             setattr(b,field,value)
         b.components = [BundleComponent(product_id=i.product_id,quantity=i.quantity) for i in data.components]
         db.commit(); db.refresh(b)
-        return bundle_data(db,b)
+        return admin_bundle_data(db,b)
 
 @app.post('/api/admin/bundles/{bundle_id}/archive')
 def archive_bundle(bundle_id: int,request: Request):
@@ -1684,7 +1698,7 @@ def archive_bundle(bundle_id: int,request: Request):
         b = db.get(Bundle,bundle_id)
         if not b: raise HTTPException(404,'Bundle not found.')
         b.active=False; db.commit(); db.refresh(b)
-        return bundle_data(db,b)
+        return admin_bundle_data(db,b)
 
 
 @app.post('/api/admin/upload-image')
