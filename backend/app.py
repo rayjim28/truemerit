@@ -687,11 +687,29 @@ def resend_verification(request: Request):
     with SessionLocal() as db:
         user=db.get(Customer,user.id)
         if user.email_verified:return {'ok':True}
-        token=issue_email_token(user,'verify')
-        if token:
-            queue_token_message(db,'verify_email',user,base_url(request)+'/account/verify?token='+token,'verify:'+str(user.id)+':'+str(user.session_version))
+        prefix = 'verify:' + str(user.id) + ':' + str(user.session_version)
+        # Suppress repeated requests briefly, but allow a fresh link after the cooldown.
+        recent = db.scalar(select(EmailOutbox.id).where(
+            EmailOutbox.kind == 'verify_email',
+            EmailOutbox.recipient == user.email,
+            EmailOutbox.created_at >= now() - timedelta(minutes=5),
+            (EmailOutbox.event_key == prefix) | EmailOutbox.event_key.startswith(prefix + ':')
+        ).limit(1))
+        if recent is not None:
+            return {'ok': True}
+        token = issue_email_token(user, 'verify')
+        if not token:
+            raise HTTPException(503, 'Email verification is temporarily unavailable.')
+        key = prefix + ':' + str(int(time.time() // 300))
+        queue_token_message(db, 'verify_email', user, base_url(request) + '/account/verify?token=' + token, key)
+        try:
             db.commit()
-    return {'ok':True}
+        except IntegrityError:
+            db.rollback()
+            # A concurrent request may already have queued the same email.
+            if not db.scalar(select(EmailOutbox.id).where(EmailOutbox.event_key == key)):
+                raise
+    return {'ok': True}
 
 @app.post('/api/admin/orders/{order_id}/sync-stripe-refunds')
 async def sync_historical_stripe_refunds(order_id: str, request: Request):
