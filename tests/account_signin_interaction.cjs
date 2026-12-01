@@ -19,14 +19,17 @@ function fixture(search = '', status = 200) {
   const signin=make('customer-signin',{querySelector:()=>button});
   const register=make('customer-register',{hidden:true,querySelector:()=>registerButton});
   for (const id of ['login-email-error','login-password-error','login-visibility','login-submit-label','login-checkout-note','account-feedback','tab-signin','tab-register','forgot-open','forgot-back','forgot-email']) make(id);
-  make('forgot-form',{hidden:true,querySelector:()=>button});
+  const forgotButton=make('forgot-submit');
+  const forgot=make('forgot-form',{hidden:true,querySelector:()=>forgotButton});
+  make('forgot-result',{hidden:true});
+  for(const id of ['forgot-email-error','forgot-submit-label','forgot-result-title','forgot-retry']) make(id);
   class FormData { constructor(form){this.form=form;} entries(){return this.form===register?[['full_name',registerName.value],['email',registerEmail.value],['password',registerPassword.value]]:[['email',email.value],['password',password.value]];} }
   let release;
   const pending=new Promise(resolve=>{release=resolve;});
   vm.runInNewContext(source,{document:{getElementById:id=>nodes.get(id)||null,querySelectorAll:()=>[]},
     URLSearchParams,FormData,location:{search,assign:path=>navigation.push(path)},
-    fetch:async(path,args)=>{requests.push({path,args});await pending;return {ok:status<400,status,json:async()=>({detail:'Internal detail'})};}});
-  return {nodes,requests,navigation,email,password,signin,register,button,registerButton,registerName,registerEmail,registerPassword,registerConfirm,release,registerSubmit:()=>register.submit({preventDefault(){}}),submit:()=>signin.submit({preventDefault(){}})};
+    fetch:async(path,args)=>{requests.push({path,args});await pending;return {ok:status<400,status,json:async()=>({ok:status<400,detail:'Internal detail'})};}});
+  return {nodes,requests,navigation,email,password,signin,register,forgot,forgotButton,button,registerButton,registerName,registerEmail,registerPassword,registerConfirm,release,forgotSubmit:()=>forgot.submit({preventDefault(){}}),registerSubmit:()=>register.submit({preventDefault(){}}),submit:()=>signin.submit({preventDefault(){}})};
 }
 (async()=>{
   const f=fixture('?next=checkout');
@@ -79,5 +82,35 @@ function fixture(search = '', status = 200) {
     assert.equal(failed.nodes.get('register-submit-label').textContent,'Create account');
     if(status===409)assert.match(failed.nodes.get('account-feedback').textContent,/already exists/);
   }
-  console.log('Account sign-in and registration interactions passed.');
+  const recovery=fixture('?next=checkout');
+  recovery.email.value='shopper@example.com';
+  recovery.nodes.get('forgot-open').click();
+  const address=recovery.nodes.get('forgot-email');
+  assert.equal(address.value,'shopper@example.com');
+  address.value='invalid';await recovery.forgotSubmit();assert.equal(recovery.requests.length,0);
+  assert.match(recovery.nodes.get('forgot-email-error').textContent,/valid email/);
+  address.value='shopper@example.com';address.input();
+  const reset=recovery.forgotSubmit();await recovery.forgotSubmit();
+  assert.equal(recovery.requests.length,1);assert.equal(recovery.forgotButton.disabled,true);
+  recovery.release();await reset;
+  assert.equal(recovery.requests[0].path,'/api/account/forgot-password');
+  assert.deepEqual(JSON.parse(recovery.requests[0].args.body),{email:'shopper@example.com'});
+  assert.equal(recovery.nodes.get('forgot-result').hidden,false);
+  assert.equal(recovery.nodes.get('forgot-result-title').focused,true);
+  assert.equal(recovery.forgotButton.hidden,true);
+  await recovery.forgotSubmit();assert.equal(recovery.requests.length,1);
+  recovery.nodes.get('forgot-retry').click();assert.equal(recovery.forgotButton.hidden,false);
+  assert.equal(address.readOnly,false);
+  recovery.nodes.get('forgot-back').click();assert.equal(recovery.signin.hidden,false);
+  assert.match(recovery.nodes.get('login-submit-label').textContent,/checkout/);
+  for(const status of [429,503]){
+    const failed=fixture('',status);failed.nodes.get('forgot-open').click();failed.nodes.get('forgot-email').value='shopper@example.com';
+    failed.release();await failed.forgotSubmit();
+    assert.equal(failed.nodes.get('forgot-result').hidden,true);
+    assert.equal(failed.forgotButton.disabled,false);
+    assert.equal(failed.nodes.get('account-feedback').dataset.state,'error');
+    assert.equal(failed.nodes.get('forgot-email').readOnly,false);
+    if(status===429)assert.match(failed.nodes.get('account-feedback').textContent,/Too many requests/);
+  }
+  console.log('Account sign-in, registration and recovery interactions passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
