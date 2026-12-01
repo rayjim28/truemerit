@@ -19,14 +19,48 @@
     return;
   }
   let products = [], editingId = null, photos = [], busy = false;
-  const names = {overview:['Good to see you.',"Here's a snapshot of your store."],inventory:['Product inventory','Manage prices, photos, drafts, and quantities.'],orders:['Customer orders','Track what your customers have purchased.'],settings:['Store settings','Control shipping, policies, and contact details.'],launch:['Launch readiness','Review the requirements for a safe public launch.'],bundles:['Bundles & offers','Create kits and set honest promotional prices.'],retention:['Marketing & retention','Manage newsletter signups and demo promotions.'],analytics:['Store insights','Anonymous shopping activity and verified sales.']};
+  const names = {overview:['Store overview',"Here's a snapshot of your store."],inventory:['Product inventory','Manage prices, photos, drafts, and quantities.'],orders:['Customer orders','Track what your customers have purchased.'],settings:['Store settings','Control shipping, policies, and contact details.'],launch:['Launch readiness','Review the requirements for a safe public launch.'],bundles:['Bundles & offers','Create kits and set honest promotional prices.'],retention:['Marketing & retention','Manage newsletter signups and demo promotions.'],analytics:['Store insights','Anonymous shopping activity and verified sales.']};
   function tab(which) {
+    if (!names[which]) return;
     document.querySelectorAll('.admin-tab').forEach(el=>el.hidden=el.id!==`tab-${which}`);
     document.querySelectorAll('.side-nav').forEach(el=>el.classList.toggle('selected',el.dataset.tab===which));
     $('tab-title').textContent=names[which][0];$('tab-subtitle').textContent=names[which][1];
-    if(which==='analytics')loadAnalytics();if(which==='retention')loadRetention();if(which==='bundles')loadBundles();if(which==='inventory')loadProducts();if(which==='orders')loadOrders();if(which==='settings')loadSettings();if(which==='launch')loadLaunchReadiness();
+    if(which==='overview')summary();if(which==='analytics')loadAnalytics();if(which==='retention')loadRetention();if(which==='bundles')loadBundles();if(which==='inventory')loadProducts();if(which==='orders')loadOrders();if(which==='settings')loadSettings();if(which==='launch')loadLaunchReadiness();
   }
+  const navigation = $('admin-navigation');
+  const menuToggle = $('admin-menu-toggle');
+  function closeMenu() {
+    navigation.classList.remove('is-open');
+    menuToggle.setAttribute('aria-expanded','false');
+  }
+  function syncNavigation() {
+    navigation.querySelectorAll('.side-nav').forEach(button => {
+      if (button.classList.contains('selected')) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    closeMenu();
+  }
+  menuToggle.hidden = false;
+  navigation.classList.add('is-enhanced');
+  menuToggle.addEventListener('click', () => {
+    const opened = navigation.classList.toggle('is-open');
+    menuToggle.setAttribute('aria-expanded', String(opened));
+  });
+  navigation.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && navigation.classList.contains('is-open')) {
+      closeMenu(); menuToggle.focus();
+    }
+  });
   document.querySelectorAll('.side-nav').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+  navigation.addEventListener('click', event => {
+    if (!event.target.closest('.side-nav')) return;
+    syncNavigation();
+    $('tab-title').focus();
+  });
+  document.querySelectorAll('[data-admin-jump]').forEach(button=>button.addEventListener('click',()=>{
+    navigation.querySelector('[data-tab="'+button.dataset.adminJump+'"]')?.click();
+  }));
+
   async function loadAnalytics(){
     const stats=$('v74-analytics-stats');
     stats.textContent='Loading insights…';
@@ -65,10 +99,32 @@
       await loadRetention();
     }catch(err){alert(err.message);button.disabled=false;}
   });
+  let summaryBusy = false;
   async function summary(){
-    try {const d=await api('/api/admin/summary');$('stat-products').textContent=d.products;$('stat-orders').textContent=d.orders;$('stat-revenue').textContent=money(d.revenue_cents);$('stat-stock').textContent=d.stock;}
-    catch(err){console.error(err);}
+    if (summaryBusy) return;
+    summaryBusy = true;
+    const feedback = $('summary-feedback'), refresh = $('refresh-summary');
+    refresh.disabled = true;
+    $('summary-metrics').setAttribute('aria-busy','true');
+    feedback.textContent = 'Refreshing store summary…'; feedback.dataset.state = 'loading';
+    try {
+      const d = await api('/api/admin/summary');
+      const count = value => new Intl.NumberFormat('en-US').format(value);
+      $('stat-products').textContent = count(d.products);
+      $('stat-orders').textContent = count(d.orders);
+      $('stat-revenue').textContent = money(d.revenue_cents);
+      $('stat-stock').textContent = count(d.stock);
+      $('stat-order-note').textContent = 'All statuses · ' + count(d.demo_orders) + ' demo';
+      feedback.textContent = 'Summary up to date.'; feedback.dataset.state = 'success';
+    } catch {
+      feedback.textContent = 'Unable to refresh the summary. Any displayed totals may be out of date.';
+      feedback.dataset.state = 'error';
+    } finally {
+      summaryBusy = false; refresh.disabled = false;
+      $('summary-metrics').setAttribute('aria-busy','false');
+    }
   }
+  $('refresh-summary').addEventListener('click',summary);
   async function loadProducts() {
     try {
       products=await api('/api/admin/products');
@@ -223,7 +279,7 @@
   }
   function closeModal(){if(busy)return;$('product-modal').hidden=true;document.body.style.overflow='';photos.forEach(releasePhoto);photos=[];}
   $('add-product').addEventListener('click',()=>openModal());
-  $('overview-add').addEventListener('click',()=>{tab('inventory');openModal();});
+  $('overview-add').addEventListener('click',()=>{tab('inventory');syncNavigation();openModal();});
   $('close-modal').addEventListener('click',closeModal);$('cancel-product').addEventListener('click',closeModal);
   $('product-modal').addEventListener('click',e=>{if(e.target===$('product-modal'))closeModal();});
   window.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
@@ -352,6 +408,12 @@
   $('owner-sales-pause').addEventListener('click',()=>setOwnerSales(false));
   $('launch-refresh').addEventListener('click',loadLaunchReadiness);
   $('refresh-orders').addEventListener('click',loadOrders);
-  $('logout').addEventListener('click',async()=>{try{await api('/api/admin/logout',{method:'POST'});}finally{location.reload();}});
+  $('logout').addEventListener('click',async()=>{
+    const button = $('logout'), feedback = $('admin-logout-feedback');
+    if (button.disabled) return;
+    button.disabled = true; feedback.textContent = 'Signing out…';
+    try { await api('/api/admin/logout',{method:'POST'}); location.reload(); }
+    catch { feedback.textContent = 'Could not sign out. Please try again.'; button.disabled = false; }
+  });
   summary();
 })();
