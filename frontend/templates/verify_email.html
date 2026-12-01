@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+  <title>Email verification | TrueMerit Cleaning Supplies</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-verify-1">
+</head>
+<body class="account-body tm-reset-body">
+  <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a href="/account" class="account-back">My account</a></header>
+  <main class="v6-reset tm-reset" aria-labelledby="verification-title">
+    <p class="account-eyebrow">ACCOUNT SECURITY</p>
+    <h1 id="verification-title">Email <em>verification.</em></h1>
+    <section class="tm-reset-state" aria-labelledby="verification-status">
+      {% if unavailable %}
+      <h2 id="verification-status">Verification is temporarily unavailable</h2>
+      <p>Please try opening your email link again later, or contact TrueMerit for help.</p>
+      {% else %}
+      <h2 id="verification-status">This link couldn't be verified</h2>
+      <p>The link may be invalid or expired. Sign in to check your current email status or request a new verification email from Account settings.</p>
+      {% endif %}
+      <a class="btn btn-gold tm-reset-primary" href="/account#account-settings">Go to my account</a>
+    </section>
+    <p class="tm-reset-support">Need help? <a href="/information/contact">Contact TrueMerit</a>.</p>
+  </main>
+</body>
+</html>
