@@ -338,16 +338,56 @@
     if(!validLines().length){toast('Add a product to your bag first.');return;}
     window.location.assign('/checkout');
   });
-  const newsForm=byId('newsletter-form');
-  if(newsForm)newsForm.addEventListener('submit',async e=>{
-    e.preventDefault();const status=byId('newsletter-feedback');const btn=newsForm.querySelector('button');
-    btn.disabled=true;status.textContent='Saving your request…';
-    try{
-      const r=await fetch('/api/newsletter/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:byId('newsletter-email').value,consent:byId('newsletter-consent').checked})});
-      const d=await r.json();if(!r.ok)throw Error(d.detail||'Signup unavailable.');
-      status.textContent=d.message;window.odjTrack?.('newsletter_signup');newsForm.reset();
-    }catch(err){status.textContent=err.message;}finally{btn.disabled=false;}
-  });
+  const newsForm = byId('newsletter-form');
+  if (newsForm) {
+    const email = byId('newsletter-email'), consent = byId('newsletter-consent');
+    const button = byId('newsletter-submit'), status = byId('newsletter-feedback');
+    let subscribing = false;
+    function fieldError(field, copy) {
+      field.setAttribute('aria-invalid', String(Boolean(copy)));
+      byId(field.id + '-error').textContent = copy;
+    }
+    function message(copy, state = '') {
+      status.textContent = copy;
+      status.dataset.state = state;
+    }
+    email.addEventListener('input', () => fieldError(email, ''));
+    consent.addEventListener('change', () => fieldError(consent, ''));
+    newsForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (subscribing) return;
+      const address = email.value.trim();
+      const emailError = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 255 ? 'Enter a valid email address.' : '';
+      const consentError = consent.checked ? '' : 'Check the box if you want to receive marketing emails.';
+      fieldError(email, emailError); fieldError(consent, consentError); message('');
+      if (emailError || consentError) { (emailError ? email : consent).focus(); return; }
+      subscribing = true;
+      button.disabled = true; email.readOnly = true; consent.disabled = true;
+      button.textContent = 'Submitting…';
+      newsForm.setAttribute('aria-busy', 'true');
+      message('Submitting your request…', 'loading');
+      try {
+        const response = await fetch('/api/newsletter/subscribe', {method:'POST', credentials:'same-origin',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:address, consent:true})});
+        if (!response.ok) {
+          message(response.status === 429 ? 'Too many requests. Please try again later.' : 'Unable to submit your request right now. Please try again.', 'error');
+          return;
+        }
+        const data = await response.json();
+        if (data.ok !== true) throw Error('Unconfirmed request');
+        message('Request received. If confirmation is needed, check your inbox or spam folder when email delivery is active. Marketing emails require your confirmation.', 'success');
+        newsForm.reset();
+        window.odjTrack?.('newsletter_signup');
+      } catch {
+        message('We could not confirm your request. Please try again.', 'error');
+      } finally {
+        subscribing = false;
+        button.disabled = false; email.readOnly = false; consent.disabled = false;
+        button.textContent = 'Join TrueMerit updates';
+        newsForm.setAttribute('aria-busy', 'false');
+      }
+    });
+  }
   byId('copyright-year').textContent=new Date().getFullYear();
   window.odjTrack?.('page_view');
   if(new URLSearchParams(location.search).has('checkout_cancelled'))toast('Checkout cancelled. Your bag is still here.');
