@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrueMerit / Store Management</title><link rel="stylesheet" href="/static/style.css?v=launch-11"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/tm-bulk-form.css?v=orange-unified-2">
-{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-admin-analytics.css?v=1">{% endif %}
+{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-admin-analytics.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-inventory.css?v=1">{% endif %}
 </head><body class="admin-body">
 {% if not authenticated %}
 <div class="login-shell"><div class="login-panel"><a href="/" class="brand"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><div class="login-kicker">ADMIN ACCESS / AUTHORIZED ONLY</div><h1>Welcome<br><em>back.</em></h1><p>Manage products, track your orders, and keep your storefront running smoothly.</p><form id="login-form"><label for="admin-password">ADMIN PASSWORD</label><input id="admin-password" type="password" required placeholder="Enter your password" autocomplete="current-password"><button class="btn btn-gold" type="submit">Sign in to dashboard <span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button><div class="form-status" id="login-status" role="status"></div></form><p class="admin-login-help">This area is for authorized store owners only. Need access restored? Contact the store administrator.</p><a class="return-store" href="/">← Return to storefront</a></div><div class="login-visual"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies logo"><span>OPERATIONS, MADE SIMPLE.</span></div></div>
@@ -48,7 +48,17 @@
  <div class="v74-analytics-panel"><h3>Verified product sales</h3><div id="v74-paid-products"></div></div></div>
  <p class="v74-analytics-note" id="v74-analytics-note">These are event counts, not unique visitors. Demo purchases never count as revenue.</p>
 </section>
-<section id="tab-inventory" class="admin-tab" hidden><div class="admin-section-toolbar"><div><h2>Product inventory</h2><p>Add photos, set prices, adjust stock, and keep unpriced items as drafts.</p></div><button class="btn btn-gold" id="add-product">+ Add product</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>PRODUCT</th><th>PRICE</th><th>IN STOCK</th><th>STATUS</th><th>MANAGE</th></tr></thead><tbody id="inventory-body"></tbody></table></div></section>
+<section id="tab-inventory" class="admin-tab" hidden>
+  <div class="admin-section-toolbar tm-inventory-heading"><div><h2>Product inventory</h2><p>Manage your catalog, pricing, availability and stock.</p></div><button type="button" class="btn btn-gold" id="add-product">+ Add product</button></div>
+  <div class="tm-inventory-tools">
+    <label for="inventory-search">Search products<input id="inventory-search" type="search" placeholder="Name, category or SKU" autocomplete="off"></label>
+    <label for="inventory-filter">Availability<select id="inventory-filter"><option value="all">All products</option><option value="live">Live</option><option value="hidden">Hidden</option><option value="draft">Draft</option><option value="low">Low stock (under 5)</option><option value="out">Out of stock</option></select></label>
+    <button type="button" class="btn btn-outline" id="inventory-refresh">Refresh inventory</button>
+  </div>
+  <div class="tm-inventory-meta"><p id="inventory-count" aria-live="polite">Loading products…</p><p id="inventory-feedback" role="status" aria-live="polite"></p></div>
+  <div class="admin-table-wrap" id="inventory-table-wrap"><table class="admin-table" aria-label="Product inventory"><thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">In stock</th><th scope="col">Status</th><th scope="col">Manage</th></tr></thead><tbody id="inventory-body"></tbody></table></div>
+  <p class="tm-inventory-help">Archive removes a product from the storefront but retains its record. Delete permanently removes eligible unpublished products; order-history safeguards still apply.</p>
+</section>
 <section id="tab-bundles" class="admin-tab" hidden>
 <div class="admin-section-toolbar"><div><h2>Bundles &amp; offers</h2><p>Package two or more of your existing products as one priced offer. Stock automatically follows the included products.</p></div><button class="btn btn-gold" id="new-bundle">+ New bundle</button></div>
 <div class="v72-hint">Bundle savings are displayed only when your offer price is lower than the current sum of its included products. Customers can buy the kit alongside individual items; checkout checks the shared inventory.</div>
@@ -123,5 +133,5 @@
  </div>
 </div>
 {% endif %}
-<script src="/static/js/admin.js?v=overview-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=overview-1" defer></script>
+<script src="/static/js/admin.js?v=inventory-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=overview-1" defer></script>
 </body></html>
