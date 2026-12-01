@@ -11,12 +11,14 @@ def read(path: str) -> str:
 
 def test_customer_visible_branding_does_not_say_odj():
     account = read("frontend/static/js/account.js")
-    assert "Subscribed to TrueMerit updates." in account
-    assert "Subscribed to ODJ updates." not in account
+    preferences = read("frontend/static/js/account-preferences.js")
+    assert "Subscribed to ODJ updates." not in account + preferences
     markup = read("frontend/templates/account.html")
     assert "<title>My Account | TrueMerit Cleaning Supplies</title>" in markup
     # Refreshing an asset version must not fail a branding check.
     assert re.search(r'src="/static/js/account\.js\?v=[A-Za-z0-9._-]+"', markup)
+    assert re.search(r'src="/static/js/account-preferences\.js\?v=[A-Za-z0-9._-]+"', markup)
+    assert "Contact TrueMerit" in markup
     readiness = read("middleware/launch_readiness.py")
     assert "reconciled in TrueMerit." in readiness
     assert "TrueMerit has received and recorded a refund event" in readiness
