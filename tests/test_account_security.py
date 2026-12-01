@@ -2,6 +2,7 @@
 import os
 import tempfile
 import uuid
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ os.environ['APP_ENV']='development'
 os.environ['PAYMENT_MODE']='demo'
 os.environ['SESSION_SECRET']='isolated-security-tests-signing-secret-1234567890'
 import main
-from database import Customer, EmailOutbox, SessionLocal
+from database import Customer, EmailOutbox, SessionLocal, now
 from security import CUSTOMER_COOKIE, create_customer_token, make_password_hash, verify_password
 
 OLD='SampleCurrentPassword123!'
@@ -97,3 +98,42 @@ def test_verification_requires_a_session_and_same_origin(client):
     with SessionLocal() as db:
         user=db.get(Customer,cid)
         assert not db.query(EmailOutbox).filter_by(kind='verify_email',recipient=user.email).count()
+
+
+def test_verification_link_errors_are_branded_and_do_not_verify_account(client):
+    cid,_ = sign_in(client)
+    response = client.get('/account/verify', params={'token': 'invalid-test-link'})
+    assert response.status_code == 400
+    assert "This link couldn't be verified" in response.text
+    assert '/account#account-settings' in response.text
+    assert 'invalid-test-link' not in response.text
+    assert response.headers['Referrer-Policy'] == 'no-referrer'
+    assert 'no-store' in response.headers['Cache-Control']
+    assert 'Email verified successfully' not in client.get('/account?verified=1').text
+    with SessionLocal() as db:
+        assert not db.get(Customer, cid).email_verified
+
+
+def test_verification_resend_after_cooldown_and_confirmation(client):
+    cid,_ = sign_in(client)
+    assert client.post('/api/account/resend-verification').status_code == 200
+    with SessionLocal() as db:
+        user = db.get(Customer, cid)
+        first = db.query(EmailOutbox).filter_by(kind='verify_email', recipient=user.email).one()
+        first.created_at = now() - timedelta(minutes=6)
+        # Simulate a prior time bucket, not a duplicate within the current bucket.
+        first.event_key = 'verify:' + str(cid) + ':1:previous'
+        db.commit()
+    assert client.post('/api/account/resend-verification').status_code == 200
+    assert client.post('/api/account/resend-verification').status_code == 200
+    with SessionLocal() as db:
+        user = db.get(Customer, cid)
+        notices = db.query(EmailOutbox).filter_by(kind='verify_email', recipient=user.email).order_by(EmailOutbox.id).all()
+        assert len(notices) == 2
+        token = notices[-1].text_body.split('/account/verify?token=')[1].splitlines()[0]
+    response = client.get('/account/verify', params={'token': token})
+    assert response.status_code == 200
+    assert 'Email verified successfully' in response.text
+    client.cookies.clear()
+    assert 'Check your email verification' in client.get('/account?verified=1').text
+    assert 'Email verified successfully' not in client.get('/account?verified=1').text
