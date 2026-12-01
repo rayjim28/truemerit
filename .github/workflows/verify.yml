@@ -46,6 +46,7 @@ jobs:
       - run: node tests/account_security_interaction.cjs
       - run: node tests/account_preferences_interaction.cjs
       - run: node tests/account_favorites_interaction.cjs
+      - run: node tests/account_signin_interaction.cjs
       # Final all-modules pass: keep isolated SQLite databases per module.
       - name: Run complete Python test inventory
         run: |
