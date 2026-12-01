@@ -658,28 +658,116 @@
     }catch(err){editorStatus(err.message||'Unable to save the product.','error');}
     finally{if(busy)editorBusy(false);}
   });
-  async function loadSettings(){
-    try{
-      const [data,outbox]=await Promise.all([api('/api/admin/settings'),api('/api/admin/email-outbox')]);
-      const f=$('store-settings-form');
-      for(const key of ['contact_email','contact_phone','announcement','shipping_policy','return_policy'])f.elements[key].value=data[key]||'';
-      f.elements.standard_shipping.value=(data.standard_shipping_cents/100).toFixed(2);
-      f.elements.express_shipping.value=(data.express_shipping_cents/100).toFixed(2);
-      const pending=outbox.filter(e=>e.status==='pending').length;
-      $('email-queue-status').textContent=`${pending} pending email notification(s). Delivery requires configured SMTP and the send-notifications command.`;
-    }catch(err){$('settings-status').textContent=err.message;}
+  const settingsForm=$('store-settings-form');
+  const settingsKeys=['contact_email','contact_phone','announcement','shipping_policy','return_policy','standard_shipping','express_shipping'];
+  let settingsOriginal=null,settingsBusy=false,emailQueueBusy=false;
+  const readSettings=()=>Object.fromEntries(settingsKeys.map(key=>[key,settingsForm.elements[key].value]));
+  const settingsDirty=()=>settingsOriginal!==null&&JSON.stringify(readSettings())!==JSON.stringify(settingsOriginal);
+  function settingsFeedback(message,state=''){
+    const node=$('settings-status');node.textContent=message;node.dataset.state=state;
   }
-  $('store-settings-form').addEventListener('submit',async e=>{
-    e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type=submit]');const feedback=$('settings-status');button.disabled=true;feedback.textContent='Saving…';
+  function settingsCounts(){
+    for(const [key,max] of [['announcement',180],['shipping_policy',2500],['return_policy',2500]]){
+      $('settings-'+key+'-count').textContent=settingsForm.elements[key].value.length.toLocaleString('en-US')+' / '+max.toLocaleString('en-US')+' characters';
+    }
+  }
+  function settingsControls(){
+    settingsKeys.forEach(key=>settingsForm.elements[key].disabled=settingsBusy||settingsOriginal===null);
+    $('settings-save').disabled=settingsBusy||!settingsDirty();
+    $('settings-discard').disabled=settingsBusy||!settingsDirty();
+    $('settings-refresh').disabled=settingsBusy;
+    settingsForm.setAttribute('aria-busy',String(settingsBusy));
+  }
+  function settingsError(key,message){
+    settingsForm.elements[key].setAttribute('aria-invalid',String(Boolean(message)));
+    $('settings-'+key+'-error').textContent=message;
+  }
+  const validatedSettings=['contact_email','contact_phone','standard_shipping','express_shipping'];
+  function clearSettingsErrors(){validatedSettings.forEach(key=>settingsError(key,''));}
+  function applySettings(data){
+    for(const key of settingsKeys){
+      if(key.endsWith('_shipping'))settingsForm.elements[key].value=(data[key+'_cents']/100).toFixed(2);
+      else settingsForm.elements[key].value=data[key]||'';
+    }
+    settingsOriginal=readSettings();clearSettingsErrors();settingsCounts();
+  }
+  async function loadSettings(force=false){
+    if(!settingsBusy&&(!settingsDirty()||force)){
+      settingsBusy=true;settingsControls();settingsFeedback('Loading store settings…');
+      try{
+        const data=await api('/api/admin/settings');
+        applySettings(data);settingsFeedback('Store settings up to date.','success');
+      }catch(err){settingsFeedback('Unable to load settings. '+err.message,'error');}
+      finally{settingsBusy=false;settingsControls();}
+    }
+    await loadEmailQueue();
+  }
+  const queueKinds={order_confirmation:'Order confirmation',shipping_update:'Shipping update',verify_email:'Email verification',email_verification:'Email verification',password_reset:'Password reset',newsletter_confirmation:'Newsletter confirmation',newsletter_welcome:'Newsletter welcome',wholesale_inquiry:'Wholesale inquiry',wholesale_reply:'Wholesale reply'};
+  async function loadEmailQueue(){
+    if(emailQueueBusy)return;
+    emailQueueBusy=true;$('email-queue-refresh').disabled=true;
+    const status=$('email-queue-status');status.textContent='Refreshing email queue…';status.dataset.state='';
     try{
-      const data=Object.fromEntries(new FormData(form).entries());
-      data.standard_shipping_cents=Math.round(Number(data.standard_shipping)*100);
-      data.express_shipping_cents=Math.round(Number(data.express_shipping)*100);
-      delete data.standard_shipping;delete data.express_shipping;
-      if(!Number.isInteger(data.standard_shipping_cents)||!Number.isInteger(data.express_shipping_cents))throw Error('Enter valid shipping amounts.');
-      await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(data)});feedback.textContent='Store settings saved.';
-    }catch(err){feedback.textContent=err.message;}finally{button.disabled=false;}
+      const records=await api('/api/admin/email-outbox');
+      if(!Array.isArray(records))throw Error('Invalid queue response.');
+      const pending=records.filter(x=>x.status==='pending').length,sent=records.filter(x=>x.status==='sent').length;
+      $('email-queue-pending').textContent=String(pending);
+      $('email-queue-sent').textContent=String(sent);
+      $('email-queue-other').textContent=String(records.length-pending-sent);
+      const area=$('email-queue-recent');area.replaceChildren();
+      for(const entry of records.slice(0,6)){
+        const row=document.createElement('div');row.className='tm-settings-email-row';
+        const label=document.createElement('span');label.textContent=queueKinds[entry.kind]||String(entry.kind||'Notification').replaceAll('_',' ');
+        const badge=document.createElement('span');badge.className='tm-settings-email-badge '+(entry.status==='sent'?'sent':entry.status==='pending'?'pending':'other');
+        badge.textContent=entry.status==='sent'?'Sent':entry.status==='pending'?'Pending':String(entry.status||'Unknown');
+        row.append(label,badge);area.append(row);
+      }
+      status.textContent=records.length?'Latest '+Math.min(6,records.length)+' of '+records.length+' loaded notifications.':'No email notifications recorded yet.';
+    }catch(err){
+      for(const key of ['pending','sent','other'])$('email-queue-'+key).textContent='—';
+      $('email-queue-recent').replaceChildren();
+      status.textContent='Unable to load the email queue. Refresh to try again.';status.dataset.state='error';
+    }finally{emailQueueBusy=false;$('email-queue-refresh').disabled=false;}
+  }
+  settingsForm.addEventListener('input',event=>{
+    if(validatedSettings.includes(event.target.name))settingsError(event.target.name,'');
+    settingsCounts();settingsControls();
+    if(!settingsBusy)settingsFeedback(settingsDirty()?'You have unsaved changes.':'No unsaved changes.');
   });
+  $('settings-refresh').addEventListener('click',()=>{
+    if(settingsDirty()&&!confirm('Reload saved settings and discard unsaved changes?'))return;
+    loadSettings(true);
+  });
+  $('settings-discard').addEventListener('click',()=>{
+    if(!settingsDirty()||settingsBusy||!confirm('Discard unsaved changes?'))return;
+    for(const key of settingsKeys)settingsForm.elements[key].value=settingsOriginal[key];
+    clearSettingsErrors();settingsCounts();settingsControls();settingsFeedback('Changes discarded.');
+  });
+  $('email-queue-refresh').addEventListener('click',loadEmailQueue);
+  $('settings-open-orders').addEventListener('click',()=>navigation.querySelector('[data-tab="orders"]')?.click());
+  settingsForm.addEventListener('submit',async e=>{
+    e.preventDefault();if(settingsBusy||!settingsDirty())return;
+    const data=readSettings(),errors={};
+    data.contact_email=data.contact_email.trim();data.contact_phone=data.contact_phone.trim();
+    if(data.contact_email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contact_email))errors.contact_email='Enter a valid email address.';
+    if(!/^[+()0-9. -]{0,50}$/.test(data.contact_phone))errors.contact_phone='Use a valid business phone number.';
+    for(const key of ['standard_shipping','express_shipping']){
+      const field=settingsForm.elements[key],raw=data[key].trim(),amount=Number(raw);
+      if(!raw||field.validity.badInput||field.validity.stepMismatch||!Number.isFinite(amount)||amount<0||amount>1000)errors[key]='Enter a shipping amount between $0 and $1,000 with up to two decimal places.';
+      else data[key+'_cents']=Math.round(amount*100);
+      delete data[key];
+    }
+    validatedSettings.forEach(key=>settingsError(key,errors[key]||''));
+    const first=validatedSettings.find(key=>errors[key]);
+    if(first){settingsFeedback('Review the highlighted fields.','error');settingsForm.elements[first].focus();return;}
+    settingsBusy=true;settingsControls();settingsFeedback('Saving store settings…');
+    try{
+      const saved=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(data)});
+      applySettings(saved);settingsFeedback('Store settings saved.','success');
+    }catch(err){settingsFeedback(err.message||'Unable to save settings.','error');}
+    finally{settingsBusy=false;settingsControls();}
+  });
+  settingsControls();
   let latestLaunch = null;
   async function loadLaunchReadiness(){
     const area=$('launch-checks'),count=$('launch-count');
