@@ -1,8 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrueMerit / Store Management</title><link rel="stylesheet" href="/static/style.css?v=launch-11"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/tm-bulk-form.css?v=orange-unified-2">
-{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-admin-analytics.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-inventory.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-product-editor.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-bundles.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-orders.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-wholesale.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-retention.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-settings.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-launch.css?v=2">{% endif %}
+{% if authenticated %}<link rel="stylesheet" href="/static/truemerit-admin-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-admin-analytics.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-inventory.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-product-editor.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-bundles.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-orders.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-wholesale.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-retention.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-settings.css?v=1"><link rel="stylesheet" href="/static/truemerit-admin-launch.css?v=2">{% else %}<link rel="stylesheet" href="/static/truemerit-admin-login.css?v=1">{% endif %}
 </head><body class="admin-body">
 {% if not authenticated %}
-<div class="login-shell"><div class="login-panel"><a href="/" class="brand"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><div class="login-kicker">ADMIN ACCESS / AUTHORIZED ONLY</div><h1>Welcome<br><em>back.</em></h1><p>Manage products, track your orders, and keep your storefront running smoothly.</p><form id="login-form"><label for="admin-password">ADMIN PASSWORD</label><input id="admin-password" type="password" required placeholder="Enter your password" autocomplete="current-password"><button class="btn btn-gold" type="submit">Sign in to dashboard <span><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button><div class="form-status" id="login-status" role="status"></div></form><p class="admin-login-help">This area is for authorized store owners only. Need access restored? Contact the store administrator.</p><a class="return-store" href="/">← Return to storefront</a></div><div class="login-visual"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies logo"><span>OPERATIONS, MADE SIMPLE.</span></div></div>
+<main class="tm-admin-login">
+ <section class="tm-login-card" aria-labelledby="admin-login-title">
+  <a href="/" class="tm-login-logo"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="240" height="82"></a>
+  <p class="tm-login-kicker">Authorized access only</p>
+  <h1 id="admin-login-title">Admin sign-in</h1>
+  <p class="tm-login-intro">Sign in to manage your products, orders and store settings.</p>
+  <form id="login-form" method="post" action="/api/admin/login" novalidate>
+   <label for="admin-password">Admin password</label>
+   <div class="tm-login-password"><input id="admin-password" name="password" type="password" required maxlength="500" autocomplete="current-password" placeholder="Enter your password" aria-describedby="login-status"><button id="admin-password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="admin-password" hidden>Show</button></div>
+   <p id="login-status" role="status" aria-live="polite"></p>
+   <button class="btn btn-gold" id="admin-signin-submit" type="submit">Sign in to dashboard</button>
+   <noscript><p>Enable JavaScript to use admin sign-in.</p></noscript>
+  </form>
+  <div class="tm-login-help"><strong>Need access restored?</strong>Contact the store administrator. This area is reserved for authorized store personnel.</div>
+  <a class="tm-login-return" href="/">← Return to storefront</a>
+ </section>
+</main>
 {% else %}
 <div class="admin-layout tm-admin-workspace">
 <aside class="admin-sidebar" aria-label="Store administration">
@@ -211,5 +227,5 @@
  </div>
 </div>
 {% endif %}
-<script src="/static/js/admin.js?v=launch-2" defer></script><script src="/static/js/tm-bulk-admin.js?v=wholesale-2" defer></script>
+<script src="/static/js/admin.js?v=admin-login-1" defer></script><script src="/static/js/tm-bulk-admin.js?v=wholesale-2" defer></script>
 </body></html>
