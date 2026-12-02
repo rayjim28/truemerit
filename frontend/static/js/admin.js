@@ -10,11 +10,41 @@
     return json;
   };
   if ($('login-form')) {
-    $('login-form').addEventListener('submit', async e => {
+    const form=$('login-form'),password=$('admin-password'),toggle=$('admin-password-toggle'),submit=$('admin-signin-submit'),status=$('login-status');
+    let signingIn=false;
+    const feedback=(message,state='')=>{status.textContent=message;status.dataset.state=state;};
+    function setVisibility(visible){
+      password.type=visible?'text':'password';
+      toggle.textContent=visible?'Hide':'Show';
+      toggle.setAttribute('aria-pressed',String(visible));
+      toggle.setAttribute('aria-label',visible?'Hide password':'Show password');
+    }
+    toggle.hidden=false;
+    setVisibility(false);
+    toggle.addEventListener('click',()=>{if(!signingIn)setVisibility(password.type==='password');});
+    password.addEventListener('input',()=>{if(!signingIn){feedback('');password.removeAttribute('aria-invalid');}});
+    form.addEventListener('submit',async e=>{
       e.preventDefault();
-      const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; $('login-status').textContent = '';
-      try { await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('admin-password').value})}); location.reload(); }
-      catch (err) {$('login-status').textContent = err.message;btn.disabled=false;}
+      if(signingIn)return;
+      const value=password.value;
+      if(!value||value.length>500){feedback('Enter your admin password.','error');password.setAttribute('aria-invalid','true');password.focus();return;}
+      signingIn=true;submit.disabled=true;toggle.disabled=true;password.readOnly=true;setVisibility(false);
+      form.setAttribute('aria-busy','true');submit.textContent='Signing in…';feedback('Checking your credentials…');
+      let accepted=false;
+      try{
+        const response=await fetch('/api/admin/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:value})});
+        const result=await response.json().catch(()=>null);
+        if(response.ok&&result?.ok===true){
+          accepted=true;password.value='';feedback('Signed in. Opening dashboard…');location.reload();return;
+        }
+        if(response.status===401){feedback('Incorrect password. Please try again.','error');password.setAttribute('aria-invalid','true');}
+        else if(response.status===429)feedback('Too many sign-in attempts. Try again later.','error');
+        else if(response.status===503)feedback('Admin sign-in is temporarily unavailable. Contact the store administrator.','error');
+        else feedback('Unable to sign in. Refresh the page and try again.','error');
+      }catch{feedback('Could not connect to the store. Check your connection and try again.','error');}
+      finally{
+        if(!accepted){signingIn=false;submit.disabled=false;toggle.disabled=false;password.readOnly=false;form.setAttribute('aria-busy','false');submit.textContent='Sign in to dashboard';password.focus();}
+      }
     });
     return;
   }
