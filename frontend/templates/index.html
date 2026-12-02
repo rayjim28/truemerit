@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="/static/truemerit-faq-polish.css?v=orange-unified-2">
 <link rel="stylesheet" href="/static/truemerit-companions-polish.css?v=orange-unified-2">
 <link rel="stylesheet" href="/static/truemerit-about-polish.css?v=orange-unified-2">
-<link rel="stylesheet" href="/static/truemerit-newsletter-polish.css?v=orange-unified-2">
+<link rel="stylesheet" href="/static/truemerit-newsletter-polish.css?v=newsletter-flow-1">
 <link rel="stylesheet" href="/static/truemerit-final-cta-polish.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-footer-polish.css?v=1">
 </head><body>
@@ -234,10 +234,13 @@
 <section class="v73-newsletter" id="truemerit-updates" aria-labelledby="tm-newsletter-heading">
  <div class="container v73-newsletter-grid">
   <div class="tm-newsletter-intro"><div class="section-kicker">STAY IN THE KNOW</div><h2 id="tm-newsletter-heading">Good things in <em>your inbox.</em></h2><p>Get occasional updates about new arrivals, helpful cleaning essentials, and special offers. No daily clutter.</p></div>
-  <form id="newsletter-form" aria-label="Join TrueMerit updates">
+  <form id="newsletter-form" method="post" action="/api/newsletter/subscribe" novalidate aria-label="Join TrueMerit updates">
    <label for="newsletter-email">Email address</label>
-   <div class="v73-newsletter-fields"><input type="email" id="newsletter-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="255" placeholder="you@example.com" required><button class="btn btn-gold" type="submit">Join TrueMerit updates</button></div>
-   <label class="v73-consent"><input id="newsletter-consent" type="checkbox" required><span>I agree to receive marketing emails from TrueMerit Cleaning Supplies. I can unsubscribe at any time.</span></label>
+   <div class="v73-newsletter-fields"><input type="email" id="newsletter-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="255" placeholder="you@example.com" required aria-describedby="newsletter-email-error"><button class="btn btn-gold" type="submit" id="newsletter-submit">Join TrueMerit updates</button></div>
+   <p id="newsletter-email-error" class="tm-newsletter-error" aria-live="polite"></p>
+   <label class="v73-consent"><input id="newsletter-consent" type="checkbox" required aria-describedby="newsletter-consent-error"><span>I agree to receive marketing emails from TrueMerit Cleaning Supplies. I can unsubscribe at any time.</span></label>
+   <p id="newsletter-consent-error" class="tm-newsletter-error" aria-live="polite"></p>
+   <p class="tm-newsletter-note">Confirm your subscription using the link in your email.</p>
    <p id="newsletter-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
   </form>
  </div>
@@ -267,7 +270,7 @@
 <div class="drawer-backdrop" id="drawer-backdrop" hidden></div><aside class="cart-drawer" id="cart-drawer" aria-labelledby="cart-heading" aria-modal="true" role="dialog" aria-hidden="true" inert><div class="drawer-head"><div><small>TRUEMERIT / YOUR BAG</small><h2 id="cart-heading">Shopping bag <span id="drawer-count">(0)</span></h2></div><button class="close-cart" id="close-cart" aria-label="Close cart">×</button></div><div class="drawer-items" id="drawer-items" tabindex="0" role="region" aria-label="Items in your bag"></div><div class="drawer-bottom"><div class="drawer-subtotal"><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div><p>{% if not checkout_open %}Online orders are not available yet.{% else %}Shipping and applicable tax calculated at checkout.{% endif %}</p><button class="btn btn-gold checkout-button" id="checkout-button" type="button" aria-describedby="checkout-message">Secure checkout <span class="checkout-arrow" aria-hidden="true"><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></button><div id="checkout-message" class="checkout-message" role="status"></div><div class="payments-caption">🔒 Secure checkout powered by Stripe</div></div></aside>
 <div class="sr-only" id="cart-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="toast" id="toast" aria-live="polite"></div>
-<script>window.ODJ_PRODUCTS = {{products | tojson}}; window.ODJ_CUSTOMER = {{customer_json | tojson}}; window.ODJ_PUBLIC_PREVIEW = {{public_preview | tojson}}; window.ODJ_CHECKOUT_OPEN = {{checkout_open | tojson}}; window.ODJ_GUEST_CHECKOUT_ENABLED = {{guest_checkout_enabled | tojson}};</script><script src="/static/js/analytics.js?v=7-4" defer></script><script src="/static/js/store.js?v=bag-polish-1" defer></script><script src="/static/js/hero-stack.js?v=2" defer></script>
+<script>window.ODJ_PRODUCTS = {{products | tojson}}; window.ODJ_CUSTOMER = {{customer_json | tojson}}; window.ODJ_PUBLIC_PREVIEW = {{public_preview | tojson}}; window.ODJ_CHECKOUT_OPEN = {{checkout_open | tojson}}; window.ODJ_GUEST_CHECKOUT_ENABLED = {{guest_checkout_enabled | tojson}};</script><script src="/static/js/analytics.js?v=7-4" defer></script><script src="/static/js/store.js?v=newsletter-flow-1" defer></script><script src="/static/js/hero-stack.js?v=2" defer></script>
 <script src="/static/js/truemerit-dual-picks.js?v=2" defer></script>
 <script src="/static/js/truemerit-routine-modern.js?v=2" defer></script>
 <script src="/static/js/truemerit-header-dropdown.js?v=1" defer></script>

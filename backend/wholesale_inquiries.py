@@ -2,7 +2,6 @@
 """Persist and manage TrueMerit wholesale inquiries."""
 import os, re, hashlib
 from datetime import datetime, timedelta
-from html import escape
 from urllib.parse import urlparse
 from sqlalchemy import Integer, String, Text, DateTime, select, func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,7 +10,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from database import Base, SessionLocal, Product, StoreSettings, EmailOutbox, now
 from security import is_admin, origin_allowed
-from notifications import queue_message, email_layout
+from notifications import queue_message
+from middleware.wholesale_email import inquiry_email, reply_email
 
 class WholesaleInquiry(Base):
     __tablename__ = 'wholesale_inquiries'
@@ -117,31 +117,13 @@ def submit_inquiry(data: InquiryInput, request: Request):
             if settings else ''
         ) or 'truemeritsupplies@gmail.com'
 
-        body = (
-            '<p>Business: ' + escape(business) + '</p>'
-            '<p>Email: ' + escape(email) + '</p>'
-            '<p>Product: ' + escape(product.name) + '</p>'
-            '<p>Quantity: ' + str(data.quantity) + '</p>'
-            '<p>Notes: ' + escape(notes or 'None') + '</p>'
-            '<p>This is an inquiry, not an order.</p>'
-        )
-
-        plain = (
-            f'Wholesale inquiry #{entry.id}\n'
-            f'Business: {business}\n'
-            f'Email: {email}\n'
-            f'Product: {product.name}\n'
-            f'Quantity: {data.quantity}\n'
-            f'Notes: {notes}\n'
-            'This is not an order.'
-        )
-
+        public_root = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
+        admin_url = public_root + '/admin' if public_root.startswith('https://') else ''
+        built = inquiry_email(entry, admin_url)
         queue_message(
             db, 'wholesale:' + str(entry.id),
             'wholesale_inquiry', recipient,
-            'TrueMerit wholesale inquiry #' + str(entry.id),
-            email_layout('New bulk pricing request', body),
-            plain
+            built['subject'], built['html'], built['text']
         )
 
         db.commit()
@@ -217,17 +199,11 @@ def reply_to_wholesale_inquiry(inquiry_id: int, payload: WholesaleReplyInput, re
         if existing:
             raise HTTPException(409, 'A reply has already been queued or sent for this inquiry.')
 
-        subject = 'Re: TrueMerit bulk pricing request #' + str(inquiry.id)
         reference = f'TM-W-{inquiry.id:06d}'
-        body_html = (
-            '<p style="white-space:pre-line;line-height:1.65">'
-            + escape(message) + '</p>'
-            + '<p>Inquiry reference: ' + reference + '</p>'
-        )
+        built = reply_email(inquiry, message)
         queue_message(
             db, event_key, 'wholesale_reply', inquiry.email,
-            subject, email_layout('Your wholesale inquiry', body_html),
-            message + '\n\nInquiry reference: ' + reference
+            built['subject'], built['html'], built['text']
         )
         db.commit()
 

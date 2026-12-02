@@ -1,0 +1,66 @@
+/* Product editor only. Do not change inventory or bundle forms. */
+#product-modal[hidden]{display:none!important}
+#product-modal{background:#061b3acc;padding:20px;overscroll-behavior:contain}
+#product-modal .catalog-modal{box-sizing:border-box;width:min(880px,100%);max-height:calc(100dvh - 40px);padding:clamp(20px,3vw,32px);border:1px solid #a8c7e0;border-radius:16px;background:#f8fbff;color:#082956;overscroll-behavior:contain}
+#product-modal .modal-heading{gap:16px;margin-bottom:18px;padding-bottom:18px;border-color:#c5daed}
+#product-modal .modal-heading .section-kicker{color:#315a80;font-size:.75rem;font-weight:750;line-height:1.5;letter-spacing:.08em}
+#product-modal .modal-heading h2{color:#082956;font-size:clamp(1.65rem,3vw,2.15rem);letter-spacing:-.04em;line-height:1.25;margin:8px 0}
+#product-modal .catalog-subtitle{color:#345675;font-size:.95rem;line-height:1.6}
+#product-modal #close-modal{flex:none;width:44px;height:44px;border:1px solid #b6cfe4;border-radius:8px;background:#eaf3fc;color:#082956;font-size:1.6rem;line-height:1}
+#product-modal .tm-product-editor-section{margin:0 0 18px;padding:18px;border:1px solid #c5daed;border-radius:12px;background:#fff}
+#product-modal .catalog-section-title{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px;padding:0 0 12px;border-color:#d5e3ef;color:#082956;font-size:1.05rem;line-height:1.4;letter-spacing:0;text-transform:none}
+#product-modal .catalog-section-title span{font-size:.8rem;color:#345675}
+#product-modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#product-modal .form-grid label{min-width:0;gap:7px;color:#345675;font-size:.875rem;line-height:1.5;letter-spacing:0;font-weight:700}
+#product-modal .form-grid input,#product-modal .form-grid textarea,#product-modal #image-link{box-sizing:border-box;min-height:46px;width:100%;min-width:0;padding:11px 13px;border:1px solid #9dbcd6;border-radius:8px;background:#f8fbff;color:#082956;font-size:1rem;font-weight:400;line-height:1.5}
+#product-modal .form-grid textarea{resize:vertical;min-height:104px}
+#product-modal input::placeholder,#product-modal textarea::placeholder{color:#526c85;opacity:1}
+#product-modal .form-grid input[aria-invalid="true"]{border-color:#982f36;box-shadow:0 0 0 1px #982f36}
+#product-modal .tm-editor-error{font-size:.8rem;color:#982f36;font-weight:500;line-height:1.5}
+#product-modal .tm-editor-error:empty{display:none}
+#product-modal #editor-description-count{color:#345675;font-size:.8rem;font-weight:500;text-align:right}
+#product-modal .catalog-photo-area{padding:16px;border:1px solid #c5daed;border-radius:10px;background:#eaf3fc}
+#product-modal .catalog-upload-actions{gap:10px}
+#product-modal .catalog-upload-btn{min-height:44px;padding:12px 16px;border:1px solid #9dbcd6;border-radius:8px;background:#fff;color:#14538a;font-size:.875rem;line-height:1.4;font-weight:750}
+#product-modal .catalog-upload-actions>span{color:#345675;font-size:.8rem;line-height:1.5}
+#product-modal .catalog-photo-tile{border:1px solid #b6cfe4;border-radius:9px;background:#fff}
+#product-modal .catalog-photo-tile>img{height:135px;object-fit:contain;background:#f8fbff}
+#product-modal .catalog-photo-caption{padding:10px;color:#082956;font-size:.8rem;line-height:1.4;letter-spacing:0;white-space:normal}
+#product-modal .catalog-photo-controls{border-color:#c5daed}
+#product-modal .catalog-photo-controls button{min-width:0;min-height:44px;border-color:#c5daed;color:#14538a;font-size:1.1rem}
+#product-modal .catalog-photo-controls .photo-remove{color:#982f36}
+#product-modal .catalog-empty-photos{padding:24px 12px;color:#345675;border:1px dashed #9dbcd6;border-radius:8px;font-size:.875rem;line-height:1.6}
+#product-modal .catalog-url-row{align-items:stretch;gap:10px}
+#product-modal .catalog-url-row button{min-height:46px;border-radius:8px;font-size:.875rem;white-space:normal;justify-content:center}
+#product-modal #editor-photo-feedback{color:#345675;font-size:.875rem;line-height:1.5;margin:10px 0 0}
+#product-modal #editor-photo-feedback:empty{display:none}
+#product-modal .catalog-help{font-size:.875rem;line-height:1.65;color:#345675}
+#product-modal .catalog-checks{display:grid;gap:10px;margin:0}
+#product-modal .catalog-checks label{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid #c5daed;border-radius:9px;background:#eaf3fc;cursor:pointer;letter-spacing:0;font-size:.9rem;line-height:1.5;color:#082956}
+#product-modal .catalog-checks input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:#1153a2}
+#product-modal .catalog-checks label span{min-width:0;display:grid;gap:4px}
+#product-modal .catalog-checks small{font-size:.8rem;line-height:1.5;color:#345675;font-weight:400}
+#product-modal .tm-editor-footer{position:sticky;bottom:0;background:#f8fbff;padding:12px 0 4px;border-top:1px solid #c5daed}
+#product-modal #product-status{margin:0 0 10px;min-height:0;color:#345675;font-size:.875rem;line-height:1.6}
+#product-modal #product-status:empty{display:none}
+#product-modal #product-status[data-state="error"]{padding:10px 12px;border-radius:8px;background:#fbe9e9;color:#982f36}
+#product-modal .form-actions{gap:10px}
+#product-modal .form-actions .btn{min-height:46px;justify-content:center;padding:12px 20px;border-radius:8px;font-size:.9rem;white-space:normal}
+#product-modal #save-product{background:var(--tm-orange);color:#082956;border-color:var(--tm-orange)}
+#product-modal #save-product:hover:not(:disabled){background:var(--tm-orange-hover)}
+#product-modal button:disabled{opacity:.5;cursor:not-allowed}
+#product-modal :is(button,input,textarea):focus-visible{outline:3px solid #1153a2;outline-offset:2px}
+@media(max-width:600px){
+ #product-modal{padding:8px}
+ #product-modal .catalog-modal{max-height:calc(100dvh - 16px);padding:16px;border-radius:12px}
+ #product-modal .tm-product-editor-section{padding:14px}
+ #product-modal .form-grid{grid-template-columns:minmax(0,1fr)}
+ #product-modal .form-grid label{grid-column:1/-1}
+ #product-modal .catalog-photo-area{padding:10px}
+ #product-modal .catalog-photo-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #product-modal .catalog-photo-tile>img{height:108px}
+ #product-modal .catalog-url-row{flex-direction:column}
+ #product-modal .catalog-url-row button{width:100%}
+ #product-modal .form-actions .btn{flex:1;min-width:0}
+}
+@media(max-width:380px){#product-modal .catalog-photo-list{grid-template-columns:1fr}}

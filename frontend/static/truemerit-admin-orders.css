@@ -1,0 +1,72 @@
+/* Customer orders only; preserve every previously approved admin section. */
+#tab-orders .admin-section-toolbar{gap:16px;align-items:center}
+#tab-orders .admin-section-toolbar h2{font-size:1.35rem;line-height:1.4}
+#tab-orders .admin-section-toolbar p{font-size:.9rem;line-height:1.6}
+#tab-orders .btn{min-height:44px;border-radius:8px;padding:11px 15px;font-size:.875rem;white-space:normal;line-height:1.4;justify-content:center}
+#tab-orders .tm-orders-notice{padding:15px 18px;margin-bottom:16px;background:#eaf3fc;border:1px solid #c5daed;border-left:3px solid #1153a2;border-radius:8px;color:#345675;font-size:.875rem;line-height:1.65}
+#tab-orders .tm-orders-tools{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:16px;border:1px solid #c5daed;border-radius:12px;background:#eaf3fc}
+#tab-orders .tm-orders-tools label,#tab-orders .order-actions label{display:grid;gap:7px;min-width:0;font-size:.875rem;line-height:1.4;font-weight:700;color:#345675}
+#tab-orders .tm-orders-tools input,#tab-orders .tm-orders-tools select,#tab-orders .order-actions input,#tab-orders .order-actions select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 11px;border:1px solid #9dbcd6;border-radius:8px;background:#fff;color:#082956;font-size:1rem;line-height:1.4}
+#tab-orders input::placeholder{color:#526c85;opacity:1}
+#tab-orders .tm-orders-meta{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin:14px 0}
+#tab-orders .tm-orders-meta p,#tab-orders .tm-orders-help{font-size:.875rem;color:#345675;line-height:1.6;margin:0}
+#tab-orders #orders-feedback[data-state="error"],#tab-orders .tm-order-row-feedback[data-state="error"]{color:#982f36}
+#tab-orders #orders-feedback[data-state="success"]{color:#24633c}
+#tab-orders .admin-table-wrap{border:1px solid #c5daed;border-radius:12px;background:#fff}
+#tab-orders .admin-table{width:100%;min-width:0;table-layout:fixed}
+#tab-orders .admin-table thead{background:#eaf3fc}
+#tab-orders .admin-table th{padding:14px 10px;color:#345675;font-size:.8rem;line-height:1.45;letter-spacing:0}
+#tab-orders .admin-table th:nth-child(1){width:11%}
+#tab-orders .admin-table th:nth-child(2){width:21%}
+#tab-orders .admin-table th:nth-child(3){width:17%}
+#tab-orders .admin-table th:nth-child(4){width:14%}
+#tab-orders .admin-table th:nth-child(5){width:15%}
+#tab-orders .admin-table th:nth-child(6){width:22%}
+#tab-orders .admin-table td{padding:16px 10px;color:#082956;font-size:.875rem;line-height:1.5;vertical-align:top;overflow-wrap:anywhere;border-color:#d5e3ef}
+#tab-orders .admin-table td>strong{display:block;color:#082956}
+#tab-orders .admin-table td small,#tab-orders .order-address{display:block;color:#345675;font-size:.8rem;line-height:1.5;margin-top:5px}
+#tab-orders .order-address span{display:block}
+#tab-orders .tm-order-items{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+#tab-orders .tm-order-items span{font-weight:700}
+#tab-orders .tm-order-copy{border:0;background:transparent;color:#14538a;text-decoration:underline;font-size:.8rem;min-height:44px;padding:5px 0;text-align:left;cursor:pointer}
+#tab-orders .tm-order-payment{display:inline-block;padding:7px 10px;font-size:.8rem;line-height:1.4;font-weight:750;white-space:normal;border-radius:20px}
+#tab-orders .tm-order-payment.paid{background:#e0f3e6;color:#24633c}
+#tab-orders .tm-order-payment.demo{background:#e2effc;color:#194d7c}
+#tab-orders .tm-order-payment.refunded{background:#fbe9e9;color:#982f36}
+#tab-orders .tm-order-payment.unpaid{background:#eaf0f6;color:#345675}
+#tab-orders .tm-order-detail{min-width:0}
+#tab-orders .tm-order-detail summary{min-height:44px;box-sizing:border-box;padding:10px 12px;background:#eaf3fc;border:1px solid #c5daed;border-radius:8px;color:#082956;font-weight:750;cursor:pointer;line-height:1.5}
+#tab-orders .tm-order-detail[open] summary{margin-bottom:12px}
+#tab-orders .order-actions{min-width:0;gap:10px}
+#tab-orders .order-actions button{min-height:44px;padding:10px 12px;border-radius:8px;background:var(--tm-orange);border:1px solid var(--tm-orange);color:#082956;font-size:.875rem;line-height:1.4;font-weight:750}
+#tab-orders .order-actions button:hover:not(:disabled){background:var(--tm-orange-hover)}
+#tab-orders .order-actions small,#tab-orders .orders-note,#tab-orders .tm-order-tracking-readonly{color:#345675;max-width:none;line-height:1.6}
+#tab-orders .tm-order-email-links{display:grid;gap:4px;margin:8px 0}
+#tab-orders .v6-preview-email{display:flex;align-items:center;min-height:44px;margin:0;color:#14538a;font-size:.8rem;line-height:1.5;text-decoration:underline}
+#tab-orders .stripe-reconcile-action .btn{width:100%;min-width:0;color:#14538a;font-size:.8rem;overflow-wrap:anywhere}
+#tab-orders .tm-order-row-feedback{color:#345675;font-size:.8rem;line-height:1.5;margin:8px 0 0}
+#tab-orders .tm-order-row-feedback:empty{display:none}
+#tab-orders .tm-orders-empty td{padding:24px;text-align:center;color:#345675}
+#tab-orders .tm-orders-help{margin:14px 0 0}
+#tab-orders [hidden]{display:none!important}
+#tab-orders :is(button,input,select,summary,a):focus-visible{outline:3px solid #1153a2;outline-offset:2px}
+@media(max-width:1250px){
+ #tab-orders .admin-table-wrap{border:0;background:transparent;box-shadow:none;overflow:visible}
+ #tab-orders .admin-table,#tab-orders .admin-table tbody{display:block;width:100%;min-width:0}
+ #tab-orders .admin-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #tab-orders .admin-table tbody{display:grid;gap:12px}
+ #tab-orders .admin-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;padding:18px;background:#fff;border:1px solid #c5daed;border-radius:12px}
+ #tab-orders .admin-table td{display:block;min-width:0;padding:12px 0;border-top:1px solid #d5e3ef}
+ #tab-orders .admin-table td::before{content:attr(data-label);display:block;margin-bottom:6px;font-size:.75rem;color:#345675;font-weight:700}
+ #tab-orders .admin-table td:first-child,#tab-orders .admin-table td:last-child{grid-column:1/-1}
+ #tab-orders .admin-table td:first-child{border:0;padding-top:0}
+ #tab-orders .tm-orders-empty td::before{display:none}
+ #tab-orders .order-actions{max-width:480px}
+ #tab-orders .stripe-reconcile-action .btn{width:auto}
+}
+@media(max-width:650px){
+ #tab-orders .tm-orders-tools{grid-template-columns:1fr}
+ #tab-orders .admin-section-toolbar{flex-wrap:wrap}
+ #tab-orders .admin-table tr{padding:14px;gap:0 12px}
+}
+@media(max-width:380px){#tab-orders .admin-table tr{grid-template-columns:minmax(0,1fr)}#tab-orders .admin-table td{grid-column:1/-1}}

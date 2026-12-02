@@ -31,3 +31,12 @@
   #truemerit-updates .v73-newsletter-fields button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { #truemerit-updates button { transition: none; } }
+
+#truemerit-updates .tm-newsletter-error{margin:8px 0 0;color:#ffb9aa;font-size:.875rem;line-height:1.5}
+#truemerit-updates .tm-newsletter-error:empty{display:none}
+#truemerit-updates #newsletter-email[aria-invalid="true"]{border-color:#ffb9aa;outline:2px solid #ffb9aa}
+#truemerit-updates #newsletter-consent[aria-invalid="true"]{outline:2px solid #ffb9aa;outline-offset:3px}
+#truemerit-updates .tm-newsletter-note{margin:4px 0 0;color:#c0d2e4;font-size:.875rem;line-height:1.6}
+#truemerit-updates #newsletter-feedback:not(:empty){padding:12px 14px;border-radius:8px;background:#163d65;color:#edf5fc}
+#truemerit-updates #newsletter-feedback[data-state="success"]{background:#164b40;color:#d1f5df}
+#truemerit-updates #newsletter-feedback[data-state="error"]{background:#512a30;color:#ffd3c6}

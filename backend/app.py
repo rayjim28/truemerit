@@ -135,8 +135,8 @@ async def protect_private_pages(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['Referrer-Policy'] = ('no-referrer' if path == '/success' or path.startswith(
-        ('/guest/orders/', '/demo-order/')) else 'strict-origin-when-cross-origin')
+    response.headers['Referrer-Policy'] = ('no-referrer' if path in ('/success', '/account/verify', '/account/reset') or path.startswith(
+        ('/guest/orders/', '/demo-order/', '/newsletter/')) else 'strict-origin-when-cross-origin')
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
     if payment_mode() == 'demo' or os.getenv('APP_ENV') == 'staging':
@@ -659,16 +659,25 @@ def reset_password(payload: ResetPasswordInput, request: Request):
 
 @app.get('/account/verify')
 def verify_customer_email(request: Request, token: str = ''):
-    claims=read_email_token(token,'verify',86400)
+    # Keep signed-token validation and staging restrictions unchanged.
+    def unavailable(status):
+        return templates.TemplateResponse(request, 'verify_email.html', {
+            'unavailable': status == 503
+        }, status_code=status, headers={'Cache-Control': 'no-store, private'})
+
+    try:
+        claims = read_email_token(token, 'verify', 86400)
+    except HTTPException as exc:
+        return unavailable(exc.status_code)
     with SessionLocal() as db:
-        customer=db.get(Customer,claims['id'])
-        if not customer or not customer.active or customer.session_version!=claims['version']:
-            raise HTTPException(400, 'Email verification link is invalid.')
+        customer = db.get(Customer, claims['id'])
+        if not customer or not customer.active or customer.session_version != claims['version']:
+            return unavailable(400)
         if account_testing_preview() and customer.email != preview_test_email():
-            raise HTTPException(403, 'Email verification is limited to the authorized test account.')
-        customer.email_verified=True
+            return unavailable(403)
+        customer.email_verified = True
         db.commit()
-    return RedirectResponse('/account?verified=1',status_code=303)
+    return RedirectResponse('/account?verified=1', status_code=303)
 
 @app.post('/api/account/resend-verification')
 def resend_verification(request: Request):
@@ -678,11 +687,29 @@ def resend_verification(request: Request):
     with SessionLocal() as db:
         user=db.get(Customer,user.id)
         if user.email_verified:return {'ok':True}
-        token=issue_email_token(user,'verify')
-        if token:
-            queue_token_message(db,'verify_email',user,base_url(request)+'/account/verify?token='+token,'verify:'+str(user.id)+':'+str(user.session_version))
+        prefix = 'verify:' + str(user.id) + ':' + str(user.session_version)
+        # Suppress repeated requests briefly, but allow a fresh link after the cooldown.
+        recent = db.scalar(select(EmailOutbox.id).where(
+            EmailOutbox.kind == 'verify_email',
+            EmailOutbox.recipient == user.email,
+            EmailOutbox.created_at >= now() - timedelta(minutes=5),
+            (EmailOutbox.event_key == prefix) | EmailOutbox.event_key.startswith(prefix + ':')
+        ).limit(1))
+        if recent is not None:
+            return {'ok': True}
+        token = issue_email_token(user, 'verify')
+        if not token:
+            raise HTTPException(503, 'Email verification is temporarily unavailable.')
+        key = prefix + ':' + str(int(time.time() // 300))
+        queue_token_message(db, 'verify_email', user, base_url(request) + '/account/verify?token=' + token, key)
+        try:
             db.commit()
-    return {'ok':True}
+        except IntegrityError:
+            db.rollback()
+            # A concurrent request may already have queued the same email.
+            if not db.scalar(select(EmailOutbox.id).where(EmailOutbox.event_key == key)):
+                raise
+    return {'ok': True}
 
 @app.post('/api/admin/orders/{order_id}/sync-stripe-refunds')
 async def sync_historical_stripe_refunds(order_id: str, request: Request):
@@ -850,19 +877,34 @@ def newsletter_subscribe(payload: NewsletterRequest, request: Request):
         db.commit()
     return {'ok':True,'message':'Check your inbox to confirm your subscription once email delivery is enabled. No marketing emails are sent before confirmation.'}
 
+def newsletter_status_page(request, state, token='', action='', status=200):
+    return templates.TemplateResponse(request, 'newsletter_status.html', {
+        'state': state, 'token': token, 'action': action, 'unavailable': status == 503
+    }, status_code=status, headers={'Cache-Control': 'no-store, private'})
+
+
+def newsletter_confirmation_page(request, token, action):
+    try:
+        newsletter_claims(token, action, 7*86400 if action == 'confirm' else 365*86400*2)
+    except HTTPException as exc:
+        return newsletter_status_page(request, 'error', action=action, status=exc.status_code)
+    return newsletter_status_page(request, action, token=token)
+
+
 @app.get('/newsletter/confirm',response_class=HTMLResponse)
-def confirm_newsletter_confirmation(token: str=''):
-    from html import escape
-    newsletter_claims(token,'confirm',7*86400)
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Confirm TrueMerit emails?</h1><p>Receive occasional product news and offers. Unsubscribe at any time.</p><form method="post" action="/newsletter/confirm"><input type="hidden" name="token" value="'+escape(token,quote=True)+'"><button style="background:var(--tm-orange);color:var(--tm-navy);padding:14px 24px;border:0;cursor:pointer" type="submit">Confirm subscription</button></form></main>')
+def confirm_newsletter_confirmation(request: Request, token: str=''):
+    return newsletter_confirmation_page(request, token, 'confirm')
 
 @app.post('/newsletter/confirm',response_class=HTMLResponse)
 def confirm_newsletter(request: Request,token: str=Form(...)):
-    email=newsletter_claims(token,'confirm',7*86400)
+    try:
+        email=newsletter_claims(token,'confirm',7*86400)
+    except HTTPException as exc:
+        return newsletter_status_page(request, 'error', action='confirm', status=exc.status_code)
     with SessionLocal() as db:
         sub=db.scalar(select(NewsletterSubscriber).where(NewsletterSubscriber.email==email))
         if not sub or sub.status=='unsubscribed':
-            raise HTTPException(400,'Subscription is not pending.')
+            return newsletter_status_page(request, 'error', action='confirm', status=400)
         if sub.status!='confirmed':
             sub.status='confirmed';sub.confirmed_at=now()
             link=base_url(request)+'/newsletter/unsubscribe?token='+newsletter_url(email,'unsubscribe')
@@ -870,17 +912,18 @@ def confirm_newsletter(request: Request,token: str=Form(...)):
             queue_message(db,'newsletter:welcome:'+email+':'+sub.confirmed_at.isoformat(),
                 'welcome_newsletter',email,built['subject'],built['html'],built['text'])
             db.commit()
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Welcome to TrueMerit.</h1><p>Your email subscription is confirmed.</p><a style="color:var(--tm-orange)" href="/">Return to the shop <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></main>')
+    return newsletter_status_page(request, 'confirmed')
 
 @app.get('/newsletter/unsubscribe',response_class=HTMLResponse)
-def unsubscribe_newsletter_confirmation(token: str=''):
-    from html import escape
-    newsletter_claims(token,'unsubscribe',365*86400*2)
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Unsubscribe from TrueMerit updates?</h1><form method="post" action="/newsletter/unsubscribe"><input type="hidden" name="token" value="'+escape(token,quote=True)+'"><button style="background:var(--tm-orange);color:var(--tm-navy);padding:14px 24px;border:0;cursor:pointer" type="submit">Unsubscribe</button></form><p><a style="color:var(--tm-orange)" href="/">Keep my subscription <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></p></main>')
+def unsubscribe_newsletter_confirmation(request: Request, token: str=''):
+    return newsletter_confirmation_page(request, token, 'unsubscribe')
 
 @app.post('/newsletter/unsubscribe',response_class=HTMLResponse)
-def unsubscribe_newsletter(token: str=Form(...)):
-    email=newsletter_claims(token,'unsubscribe',365*86400*2)
+def unsubscribe_newsletter(request: Request, token: str=Form(...)):
+    try:
+        email=newsletter_claims(token,'unsubscribe',365*86400*2)
+    except HTTPException as exc:
+        return newsletter_status_page(request, 'error', action='unsubscribe', status=exc.status_code)
     with SessionLocal() as db:
         sub=db.scalar(select(NewsletterSubscriber).where(NewsletterSubscriber.email==email))
         if sub:
@@ -890,7 +933,7 @@ def unsubscribe_newsletter(token: str=Form(...)):
                 EmailOutbox.kind.in_(['welcome_newsletter','confirm_newsletter']),EmailOutbox.status=='pending')).all():
                 mail.status='cancelled'
             db.commit()
-    return HTMLResponse('<!doctype html><meta name="viewport" content="width=device-width"><title>TrueMerit updates</title><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><main style="background:#082956;color:#e8f3fe;padding:12vh 8%;font-family:Arial;min-height:100vh"><h1>Unsubscribed.</h1><p>You will no longer receive TrueMerit marketing messages.</p><a style="color:var(--tm-orange)" href="/">Return to shop <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></main>')
+    return newsletter_status_page(request, 'unsubscribed')
 
 @app.get('/api/account/marketing')
 def account_marketing_status(request: Request):
@@ -1605,11 +1648,25 @@ def validate_bundle(db: Session, data: BundleInput):
             if not product.active or product.price_cents <= 0:
                 raise HTTPException(400, 'Publish and price all component products before activating this bundle.')
 
+def admin_bundle_data(db: Session, bundle: Bundle):
+    """Expose saved draft components and custom image separately from public availability."""
+    data = bundle_data(db, bundle)
+    data['custom_image_url'] = bundle.image_url or ''
+    data['components'] = []
+    for part in bundle.components:
+        product = db.get(Product, part.product_id)
+        data['components'].append({
+            'id': part.product_id, 'qty': part.quantity,
+            'name': product.name if product else 'Unavailable product',
+        })
+    return data
+
+
 @app.get('/api/admin/bundles')
 def admin_bundles(request: Request):
     require_admin(request)
     with SessionLocal() as db:
-        return [bundle_data(db,b) for b in db.scalars(select(Bundle).order_by(Bundle.id.desc())).all()]
+        return [admin_bundle_data(db,b) for b in db.scalars(select(Bundle).order_by(Bundle.id.desc())).all()]
 
 @app.post('/api/admin/bundles')
 def add_bundle(data: BundleInput, request: Request):
@@ -1619,7 +1676,7 @@ def add_bundle(data: BundleInput, request: Request):
         b = Bundle(**data.model_dump(exclude={'components'}))
         b.components = [BundleComponent(product_id=i.product_id, quantity=i.quantity) for i in data.components]
         db.add(b); db.commit(); db.refresh(b)
-        return bundle_data(db,b)
+        return admin_bundle_data(db,b)
 
 @app.patch('/api/admin/bundles/{bundle_id}')
 def edit_bundle(bundle_id: int, data: BundleInput, request: Request):
@@ -1632,7 +1689,7 @@ def edit_bundle(bundle_id: int, data: BundleInput, request: Request):
             setattr(b,field,value)
         b.components = [BundleComponent(product_id=i.product_id,quantity=i.quantity) for i in data.components]
         db.commit(); db.refresh(b)
-        return bundle_data(db,b)
+        return admin_bundle_data(db,b)
 
 @app.post('/api/admin/bundles/{bundle_id}/archive')
 def archive_bundle(bundle_id: int,request: Request):
@@ -1641,7 +1698,7 @@ def archive_bundle(bundle_id: int,request: Request):
         b = db.get(Bundle,bundle_id)
         if not b: raise HTTPException(404,'Bundle not found.')
         b.active=False; db.commit(); db.refresh(b)
-        return bundle_data(db,b)
+        return admin_bundle_data(db,b)
 
 
 @app.post('/api/admin/upload-image')

@@ -15,6 +15,8 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
       # Each legacy test module creates its own disposable SQLite database at import.
       - run: python -m pytest -q tests/test_app.py
       - run: python -m pytest -q tests/test_v74.py
@@ -44,6 +46,10 @@ jobs:
       - run: node tests/order_detail_interaction.cjs
       - run: node tests/account_overview_interaction.cjs
       - run: node tests/account_security_interaction.cjs
+      - run: node tests/account_preferences_interaction.cjs
+      - run: node tests/account_favorites_interaction.cjs
+      - run: node tests/account_signin_interaction.cjs
+      - run: node tests/account_reset_interaction.cjs
       # Final all-modules pass: keep isolated SQLite databases per module.
       - name: Run complete Python test inventory
         run: |

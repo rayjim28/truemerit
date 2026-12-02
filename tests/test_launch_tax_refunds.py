@@ -1,5 +1,5 @@
 """Launch handoff checks: simulated Stripe webhooks, accurate tax/refunds, no real charges."""
-import os, tempfile, json, time, hmac, hashlib, asyncio
+import os, tempfile, json, time, hmac, hashlib, asyncio, re
 from pathlib import Path
 from urllib.parse import parse_qs
 from types import SimpleNamespace
@@ -65,8 +65,12 @@ def test_paid_order_tax_refund_idempotency_and_no_auto_restock(monkeypatch):
             assert (order.status,order.tax_cents,order.paid_total_cents,order.stripe_payment_intent_id)==(
                 "paid",167,untaxed+167,"pi_test_fake_order")
             email=db.scalars(select(EmailOutbox).where(EmailOutbox.event_key=="order:"+oid+":order_confirmation")).one()
-            assert ("Sales tax: $1.67" in email.html_body and
-                    ("Order total: $"+format((untaxed+167)/100,".2f")) in email.html_body)
+            # The redesigned email renders each label and value in adjacent table cells.
+            # Assert both the HTML row and the plain-text alternative, not legacy punctuation.
+            total = "$"+format((untaxed+167)/100,",.2f")
+            for label, value in (("Sales tax", "$1.67"), ("Order total", total)):
+                assert re.search(r"<td[^>]*>"+re.escape(label)+r"</td>\s*<td[^>]*>"+re.escape(value)+r"</td>", email.html_body)
+                assert label+": "+value in email.text_body
             assert db.get(Product,pid).stock==4
             amount=order.paid_total_cents
         refund={"id":"evt_refund_part_fake","created":100,"type":"refund.created","data":{"object":{

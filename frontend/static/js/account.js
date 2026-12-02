@@ -6,80 +6,224 @@
   const feedback = $('account-feedback');
   const selected = new URLSearchParams(location.search);
   const afterAuth = selected.get('next') === 'checkout' ? '/checkout' : '/account';
+  const loginEmail = $('login-email');
+  const loginPassword = $('login-password');
+  const loginVisibility = $('login-visibility');
+  const loginLabel = $('login-submit-label');
+  const forgot = $('forgot-form');
+  const registrationFields = ['register-name', 'register-email', 'register-password', 'register-confirm'].map($);
+  const registerVisibility = $('register-visibility');
+  const registerLabel = $('register-submit-label');
+  const registerDefaultLabel = afterAuth === '/checkout' ? 'Create account and continue to checkout' : 'Create account';
+  let authBusy = false;
+  function showRegisterPasswords(visible) {
+    registrationFields.slice(2).forEach(field => { field.type = visible ? 'text' : 'password'; });
+    registerVisibility.textContent = visible ? 'Hide' : 'Show';
+    registerVisibility.setAttribute('aria-label', visible ? 'Hide passwords' : 'Show passwords');
+    registerVisibility.setAttribute('aria-pressed', String(visible));
+  }
+  function validateRegistration() {
+    const [name, email, password, confirm] = registrationFields;
+    const errors = [
+      name.value.trim().length < 2 || name.value.length > 100 ? 'Enter your full name (2–100 characters).' : '',
+      email.value.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? 'Enter a valid email address.' : '',
+      password.value.length < 12 || password.value.length > 128 ? 'Use 12–128 characters for your password.' : '',
+      !confirm.value ? 'Confirm your password.' : confirm.value !== password.value ? 'Passwords do not match.' : ''
+    ];
+    registrationFields.forEach((field, index) => setLoginError(field, errors[index]));
+    const first = errors.findIndex(Boolean);
+    if (first !== -1) registrationFields[first].focus();
+    return first === -1;
+  }
+  function showFeedback(message, state = '') {
+    feedback.textContent = message;
+    feedback.dataset.state = state;
+  }
+  function setLoginError(field, message) {
+    field.setAttribute('aria-invalid', String(Boolean(message)));
+    $(field.id + '-error').textContent = message;
+  }
+  function clearLoginErrors() {
+    setLoginError(loginEmail, '');
+    setLoginError(loginPassword, '');
+  }
+  function hidePassword() {
+    loginPassword.type = 'password';
+    loginVisibility.textContent = 'Show';
+    loginVisibility.setAttribute('aria-label', 'Show password');
+    loginVisibility.setAttribute('aria-pressed', 'false');
+  }
   function changeTab(toRegister) {
+    if (authBusy) return;
     signin.hidden = toRegister;
     register.hidden = !toRegister;
+    if (forgot) forgot.hidden = true;
     $('tab-signin').classList.toggle('active', !toRegister);
     $('tab-register').classList.toggle('active', toRegister);
     $('tab-signin').setAttribute('aria-selected', String(!toRegister));
     $('tab-register').setAttribute('aria-selected', String(toRegister));
-    feedback.textContent = '';
+    clearLoginErrors();
+    hidePassword();
+    registrationFields.forEach(field => setLoginError(field, ''));
+    showRegisterPasswords(false);
+    showFeedback('');
   }
   if (signin && register) {
+    const checkout = afterAuth === '/checkout';
+    const checkoutNote = $('login-checkout-note');
+    checkoutNote.hidden = !checkout;
+    const defaultLabel = checkout ? 'Sign in and continue to checkout' : 'Sign in';
+    loginLabel.textContent = defaultLabel;
+    loginVisibility.hidden = false;
+    $('register-checkout-note').hidden = !checkout;
+    registerLabel.textContent = registerDefaultLabel;
+    registerVisibility.hidden = false;
+    registerVisibility.addEventListener('click', () => showRegisterPasswords(registrationFields[2].type === 'password'));
+    registrationFields.forEach(field => field.addEventListener('input', () => {
+      setLoginError(field, '');
+      if (field === registrationFields[2]) setLoginError(registrationFields[3], '');
+    }));
+    loginVisibility.addEventListener('click', () => {
+      const visible = loginPassword.type === 'password';
+      loginPassword.type = visible ? 'text' : 'password';
+      loginVisibility.textContent = visible ? 'Hide' : 'Show';
+      loginVisibility.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+      loginVisibility.setAttribute('aria-pressed', String(visible));
+    });
+    loginEmail.addEventListener('input', () => setLoginError(loginEmail, ''));
+    loginPassword.addEventListener('input', () => setLoginError(loginPassword, ''));
     $('tab-signin').addEventListener('click', () => changeTab(false));
     $('tab-register').addEventListener('click', () => changeTab(true));
     if (selected.get('mode') === 'register') changeTab(true);
     async function send(form, endpoint) {
+      if (authBusy) return;
       const button = form.querySelector('button[type="submit"]');
+      const signingIn = form === signin;
       const data = Object.fromEntries(new FormData(form).entries());
-      if (form === register && data.password !== $('register-confirm').value) {
-        feedback.textContent = 'Passwords do not match.'; return;
+      showFeedback('');
+      if (signingIn) {
+        clearLoginErrors();
+        const emailError = !loginEmail.value.trim() ? 'Enter your email address.' :
+          loginEmail.validity.typeMismatch ? 'Enter a valid email address.' : '';
+        const passwordError = !loginPassword.value ? 'Enter your password.' : '';
+        setLoginError(loginEmail, emailError);
+        setLoginError(loginPassword, passwordError);
+        if (emailError || passwordError) {
+          (emailError ? loginEmail : loginPassword).focus();
+          return;
+        }
+      } else {
+        if (!validateRegistration()) return;
+        data.full_name = data.full_name.trim();
+        data.email = data.email.trim();
       }
+      authBusy = true;
       button.disabled = true;
-      feedback.textContent = '';
+      form.setAttribute('aria-busy', 'true');
+      if (signingIn) loginLabel.textContent = 'Signing in…';
+      else registerLabel.textContent = 'Creating account…';
+      showFeedback(signingIn ? 'Signing in…' : 'Creating your account…', 'loading');
+      let navigating = false;
       try {
         const response = await fetch(endpoint, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
         const result = await response.json();
-        if (!response.ok) throw Error(typeof result.detail === 'string' ? result.detail : 'Check your information and try again.');
+        if (!response.ok) {
+          const message = signingIn && [400, 401, 403].includes(response.status)
+            ? 'Unable to sign in. Check your email and password and try again.'
+            : signingIn && response.status === 429 ? 'Too many attempts. Please try again later.'
+            : signingIn ? 'Unable to sign in right now. Please try again.'
+            : response.status === 409 ? 'An account with that email already exists. Please sign in.'
+            : response.status === 429 ? 'Too many attempts. Please try again later.'
+            : response.status === 403 || response.status === 503 ? 'Account registration is currently unavailable. Please contact TrueMerit for help.'
+            : 'Unable to create your account. Check your information and try again.';
+          showFeedback(message, 'error');
+          return;
+        }
         location.assign(afterAuth);
-      } catch (e) {
-        feedback.textContent = e.message || 'Unable to sign in right now.';
-        button.disabled = false;
+        navigating = true;
+      } catch {
+        showFeedback('Unable to connect right now. Please try again.', 'error');
+      } finally {
+        if (!navigating) {
+          authBusy = false;
+          button.disabled = false;
+          form.setAttribute('aria-busy', 'false');
+          if (signingIn) loginLabel.textContent = defaultLabel;
+          else registerLabel.textContent = registerDefaultLabel;
+        }
       }
     }
-    signin.addEventListener('submit', e => {e.preventDefault();send(signin, '/api/account/login');});
-    register.addEventListener('submit', e => {e.preventDefault();send(register, '/api/account/register');});
+    signin.addEventListener('submit', e => {e.preventDefault();return send(signin, '/api/account/login');});
+    register.addEventListener('submit', e => {e.preventDefault();return send(register, '/api/account/register');});
   }
-  if ($('forgot-open')) $('forgot-open').addEventListener('click',()=>{signin.hidden=true;register.hidden=true;$('forgot-form').hidden=false;feedback.textContent='Enter your account email to request a password reset link.';});
-  if ($('forgot-back')) $('forgot-back').addEventListener('click',()=>{$('forgot-form').hidden=true;signin.hidden=false;feedback.textContent='';});
-  if ($('forgot-form')) $('forgot-form').addEventListener('submit',async e=>{e.preventDefault();
-    const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
-    try{const r=await fetch('/api/account/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('forgot-email').value})});
-      const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to request reset.');feedback.textContent=d.message;
-    }catch(err){feedback.textContent=err.message}finally{btn.disabled=false;}
-  });
-  const marketingStatus=$('marketing-status');
-  if(marketingStatus){
-    const optOut=$('marketing-opt-out');
-    fetch('/api/account/marketing').then(r=>r.json()).then(d=>{
-      const statuses={confirmed:'Subscribed to TrueMerit updates.',pending:'Confirmation pending; marketing emails are not active.',unsubscribed:'Unsubscribed.',not_subscribed:'Not subscribed.'};
-      marketingStatus.textContent=statuses[d.status]||'Not subscribed.';
-      optOut.hidden=!['confirmed','pending'].includes(d.status);
-    }).catch(()=>{marketingStatus.textContent='Could not load marketing preferences.';});
-    optOut.addEventListener('click',async()=>{
-      optOut.disabled=true;
-      try{const r=await fetch('/api/account/marketing/unsubscribe',{method:'POST'});if(!r.ok)throw Error('Unable to update preferences.');optOut.hidden=true;marketingStatus.textContent='Unsubscribed.';}
-      catch(err){marketingStatus.textContent=err.message;optOut.disabled=false;}
+  if (forgot) {
+    const email = $('forgot-email');
+    const button = $('forgot-submit');
+    const label = $('forgot-submit-label');
+    const result = $('forgot-result');
+    function resetRecovery() {
+      result.hidden = true;
+      button.hidden = false;
+      email.readOnly = false;
+      setLoginError(email, '');
+      showFeedback('');
+    }
+    email.addEventListener('input', () => setLoginError(email, ''));
+    $('forgot-open').addEventListener('click', () => {
+      if (authBusy) return;
+      signin.hidden = true; register.hidden = true; forgot.hidden = false;
+      clearLoginErrors(); hidePassword(); resetRecovery();
+      email.value = loginEmail.value;
+      email.focus();
     });
-  }
-  const favorites=$('favorite-items');
-  const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  async function loadFavorites(){
-    if(!favorites)return;
-    try{
-      const r=await fetch('/api/account/favorites');if(!r.ok)throw Error('Unable to load favorites.');
-      const d=await r.json();
-      favorites.innerHTML=d.items.length?d.items.map(p=>`<article class="v73-fav-item"><img src="${esc(p.image_url||'/static/images/default.svg')}" alt=""><div><a href="/products/${p.id}">${esc(p.name)}</a><small>${money(p.price_cents)}</small></div><button type="button" data-unsave="${p.id}">Remove</button></article>`).join(''):'<p>No saved products yet. <a href="/#shop">Explore cleaning essentials <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a></p>';
-    }catch(err){favorites.textContent=err.message;}
-  }
-  if(favorites){
-    loadFavorites();
-    favorites.addEventListener('click',async e=>{
-      const b=e.target.closest('[data-unsave]');if(!b)return;b.disabled=true;
-      try{const r=await fetch('/api/account/favorites/'+b.dataset.unsave,{method:'DELETE'});if(!r.ok)throw Error('Could not remove favorite.');await loadFavorites();}
-      catch(err){b.disabled=false;alert(err.message);}
+    $('forgot-back').addEventListener('click', () => {
+      if (authBusy) return;
+      resetRecovery(); changeTab(false); loginEmail.focus();
     });
+    $('forgot-retry').addEventListener('click', () => {
+      if (authBusy) return;
+      resetRecovery(); email.focus();
+    });
+    forgot.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (authBusy || !result.hidden) return;
+      showFeedback('');
+      const address = email.value.trim();
+      const error = !address ? 'Enter your account email address.' :
+        address.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? 'Enter a valid email address.' : '';
+      setLoginError(email, error);
+      if (error) { email.focus(); return; }
+      authBusy = true;
+      button.disabled = true;
+      email.readOnly = true;
+      label.textContent = 'Requesting link…';
+      forgot.setAttribute('aria-busy', 'true');
+      showFeedback('Requesting password reset instructions…', 'loading');
+      try {
+        const response = await fetch('/api/account/forgot-password', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: address})
+        });
+        if (!response.ok) {
+          showFeedback(response.status === 429 ? 'Too many requests. Please try again later.' : 'Unable to request a reset link right now. Please try again.', 'error');
+          return;
+        }
+        const data = await response.json();
+        if (!data.ok) throw Error('Unexpected response');
+        showFeedback('');
+        result.hidden = false;
+        button.hidden = true;
+        $('forgot-result-title').focus();
+      } catch {
+        showFeedback('Unable to complete your request. Please try again.', 'error');
+      } finally {
+        authBusy = false;
+        button.disabled = false;
+        email.readOnly = !result.hidden;
+        label.textContent = 'Send reset link';
+        forgot.setAttribute('aria-busy', 'false');
+      }
+    });
+    if (selected.get('mode') === 'forgot') $('forgot-open').click();
   }
   const reorderButtons = [...document.querySelectorAll('[data-buy-again]')];
   let reorderBusy = false;
