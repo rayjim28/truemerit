@@ -23,7 +23,7 @@
     try {cart = JSON.parse(localStorage.getItem(key)) || {}; } catch {cart = {};}
     if(!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
     const inBag = Math.max(0, Number(cart[product.id]) || 0);
-    if(inBag + quantity > product.stock){
+    if(inBag + quantity > Math.min(product.stock,30)){
       message.textContent = `Only ${product.stock} available. You already have ${inBag} in your bag.`;
       return;
     }
@@ -35,6 +35,7 @@
     window.odjTrack?.('add_to_cart',product.id);
     message.textContent = `${quantity} × ${product.name} added to your bag. ✓`;
     update();
+    document.dispatchEvent(new Event('truemerit:bag-changed'));
   });
   document.querySelectorAll('.detail-thumbnail').forEach(button => button.addEventListener('click', () => {
     byId('detail-image').src = button.dataset.image;
