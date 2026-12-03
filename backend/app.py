@@ -113,6 +113,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from middleware.error_pages import browser_page, error_response, unexpected_response
+from backend.seo import canonical_origin, private_path, information_description
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -165,6 +166,8 @@ async def protect_private_pages(request: Request, call_next):
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
     if payment_mode() == 'demo' or os.getenv('APP_ENV') == 'staging':
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    if private_path(path) or response.status_code >= 400:
+        response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     if response.status_code >= 400:
         response.headers['Cache-Control'] = 'no-store, private'
     elif path.startswith('/static/') or path.startswith('/media/'):
@@ -181,17 +184,16 @@ async def protect_private_pages(request: Request, call_next):
 @app.get('/robots.txt', include_in_schema=False)
 def robots_txt():
     from fastapi.responses import PlainTextResponse
-    if payment_mode() == 'demo':
+    if payment_mode() == 'demo' or os.getenv('APP_ENV', '').lower() == 'staging':
         return PlainTextResponse('User-agent: *\nDisallow: /\nDisallow: /admin\nDisallow: /api/admin/\nDisallow: /account\nDisallow: /newsletter/\n')
-    root = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
-    sitemap = f'Sitemap: {root}/sitemap.xml\n' if root.startswith('https://') else ''
-    return PlainTextResponse('User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /account\nDisallow: /checkout\nDisallow: /newsletter/\n' + sitemap)
+    root = canonical_origin()
+    sitemap = f'Sitemap: {root}/sitemap.xml\n' if root else ''
+    return PlainTextResponse('User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /account\nDisallow: /checkout\nDisallow: /newsletter/\nDisallow: /guest/\nDisallow: /demo-order/\nDisallow: /success\nDisallow: /docs\nDisallow: /openapi.json\n' + sitemap)
 
 
 def public_origin(request: Request) -> str:
     """Canonical URL only when the store owner has configured an HTTPS public domain."""
-    root = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
-    return root if root.startswith('https://') and ' ' not in root else ''
+    return canonical_origin()
 
 @app.get('/sitemap.xml', include_in_schema=False)
 def sitemap_xml(request: Request):
@@ -252,7 +254,8 @@ def admin_analytics(request: Request):
 def seo_images(data: dict, request: Request):
     root = public_origin(request)
     urls = [data.get('image_url','')] + list(data.get('additional_images') or [])
-    return [(root + url if url.startswith('/') else url) for url in urls if url and (url.startswith('/') or url.startswith('https://'))]
+    return list(dict.fromkeys(root + url if url.startswith('/') else url for url in urls
+        if url and ((root and url.startswith('/') and not url.startswith('//')) or url.startswith('https://'))))
 
 
 def require_admin(request: Request):
@@ -507,7 +510,7 @@ def store_information(topic: str, request: Request):
     body = (settings.get(key) or '') if key else ''
     response = templates.TemplateResponse(request,'store_info.html',{
         'topic':topic,'title':title,'body':body,'settings':settings,
-        'legal_published':bool(body.strip()), 'canonical_url':public_origin(request) + '/information/' + topic if public_origin(request) else ''})
+        'legal_published':bool(body.strip()), 'seo_description':information_description(topic), 'canonical_url':public_origin(request) + '/information/' + topic if public_origin(request) else ''})
     if topic in ('privacy', 'terms') and not body.strip():
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     return response
