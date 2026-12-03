@@ -50,5 +50,6 @@ def test_red_saved_heart_uses_original_blue_outline_when_not_saved():
     assert "color: #d62828;" in saved
     assert selector + ".is-saved svg" in CSS
     assert "fill: currentColor;" in CSS
-    assert "/static/js/product.js?v=detail-heart-3" in HTML
+    assert "/static/js/product.js?v=" in HTML
+    assert HTML.index("/static/js/shared-bag.js?v=") < HTML.index("/static/js/product.js?v=")
     assert "/static/truemerit-product-polish.css?v=orange-unified-2" in HTML
