@@ -137,10 +137,16 @@
   }
 
   async function request(path, data) {
-    const response = await fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
-    const result = await response.json();
+    const payment = path === '/api/checkout' || path === '/api/checkout/demo';
+    const uncertain = () => Object.assign(new Error('We could not confirm the checkout request. Check your order history or contact support before starting another checkout.'), {uncertain:true});
+    let response;
+    try { response = await fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}); }
+    catch { throw payment ? uncertain() : Error('Connection interrupted. Your bag is still available. Try refreshing the order total.'); }
+    const result = await response.json().catch(()=>null);
     if (response.status === 401) { location.assign('/account?next=checkout'); throw Error('Sign in to continue.'); }
-    if (!response.ok) throw Error(typeof result.detail === 'string' ? result.detail : 'Unable to complete request.');
+    if(payment && (response.status>=500 || (response.ok && !result)))throw uncertain();
+    if (!response.ok) throw Error(typeof result?.detail === 'string' ? result.detail : 'Unable to complete request. Review your information and try again.');
+    if(!result || typeof result!=='object')throw Error('The store returned an unexpected response. Try refreshing the order total.');
     return result;
   }
 
@@ -167,6 +173,7 @@
     try {
       const result = await request('/api/checkout/quote', {items: lines, shipping_option: selectedShipping(), promo_code: promoCode});
       if (thisRevision !== revision) return; // Ignore outdated responses from rapid + / − taps.
+      if(!['subtotal_cents','shipping_cents','total_before_tax_cents'].every(key=>Number.isSafeInteger(result[key])&&result[key]>=0))throw Error('Unable to confirm the order total. Refresh and try again.');
       quote = result;
       $('checkout-subtotal').textContent = money(result.subtotal_cents);
       $('checkout-shipping').textContent = money(result.shipping_cents);
@@ -288,6 +295,13 @@
       // Refreshing a quote clears checkout-feedback. Restore the actual
       // payment error afterward instead of silently hiding a 403 or Stripe issue.
       const message = err instanceof Error ? err.message : 'Unable to start checkout. Please try again.';
+      if(err.uncertain){
+        // Do not automatically retry an operation whose server outcome is unknown.
+        quote=null;
+        $('checkout-submit').disabled=true;
+        setFeedback(message,'uncertain');
+        return;
+      }
       await refreshQuote();
       setFeedback(message);
     }
