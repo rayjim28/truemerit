@@ -84,7 +84,7 @@
     <h2 id="contact-support-title">Customer support</h2>
     {% if contact_email or (phone_number | replace('+', '')) %}
     <div class="tm-contact-options">
-      {% if contact_email %}<div><span>EMAIL SUPPORT</span><p>Send questions about products, orders or returns.</p><a href="mailto:{{ contact_email | urlencode }}">{{ contact_email }}</a></div>{% endif %}
+      {% if contact_email %}<div><span>EMAIL SUPPORT</span><p>Send questions about products, orders or returns.</p><a href="mailto:{{ contact_email | urlencode | replace('%40', '@') }}">{{ contact_email }}</a></div>{% endif %}
       {% if phone_number | replace('+', '') %}<div><span>CALL TRUEMERIT</span><p>Contact the store by phone for assistance.</p><a href="tel:{{ phone_number }}">{{ contact_phone }}</a></div>{% endif %}
     </div>
     <p class="tm-contact-note">For an existing order, have your order reference ready. Never send your password or full payment card details.</p>
