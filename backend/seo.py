@@ -23,10 +23,6 @@ def private_path(path):
 
 
 def information_description(topic):
-    return {
-        'shipping': 'Review TrueMerit Cleaning Supplies delivery options, shipping charges and shipping policy.',
-        'returns': 'Read TrueMerit Cleaning Supplies return and refund policy and find order support.',
-        'contact': 'Contact TrueMerit Cleaning Supplies for customer support, order questions or bulk pricing.',
-        'privacy': 'Read the published TrueMerit Cleaning Supplies privacy policy.',
-        'terms': 'Read the published TrueMerit Cleaning Supplies terms of service.',
-    }[topic]
+    """Compatibility helper; metadata is owned by the information registry."""
+    from backend.information import PAGES
+    return PAGES[topic].description
