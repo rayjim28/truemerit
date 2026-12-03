@@ -290,8 +290,8 @@
         try { localStorage.setItem('odj-cart-v1', JSON.stringify(nextCart)); }
         catch { throw Error('Your browser couldn’t save the bag. Try again, or add items from the shop.'); }
         show(count + (count === 1 ? ' item added to your bag.' : ' items added to your bag.'), 'success');
-        location.assign('/?cart=1');
-        navigating = true;
+        document.dispatchEvent(new Event('truemerit:bag-changed'));
+        window.TrueMeritBag.open();
       } catch (error) {
         show(error.message || 'We couldn’t add these items. Please try again.');
       } finally {
