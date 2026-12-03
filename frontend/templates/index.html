@@ -5,10 +5,11 @@
 <meta name="description" content="TrueMerit Cleaning Supplies offers retail and wholesale cleaning essentials for homes and businesses. Quality You Can Trust. Prices You'll Appreciate.">
 {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
 <meta name="theme-color" content="#082956">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TrueMerit Cleaning Supplies">
 <meta property="og:title" content="TrueMerit Cleaning Supplies | Cleaning Essentials, Elevated">
 <meta property="og:description" content="Retail and wholesale cleaning essentials for homes and businesses. Quality You Can Trust. Prices You'll Appreciate.">
 {% if canonical_url %}<meta property="og:url" content="{{canonical_url}}"><meta property="og:image" content="{{canonical_url}}static/images/truemerit-logo.svg">{% endif %}
-{% if canonical_url %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Organization','name':'TrueMerit Cleaning Supplies','url':canonical_url,'description':'Cleaning essentials and accessories'} | tojson }}</script>{% endif %}
+{% if canonical_url %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Organization','name':'TrueMerit Cleaning Supplies','url':canonical_url,'description':'Cleaning essentials and accessories','logo':canonical_url ~ 'static/images/truemerit-logo.svg'} | tojson }}</script><script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'WebSite','name':'TrueMerit Cleaning Supplies','url':canonical_url} | tojson }}</script>{% endif %}
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-sticky-nav.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-header-polish.css?v=search-contrast-1"><link rel="stylesheet" href="/static/truemerit-header-dropdown.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-cart.css?v=bag-polish-1">
