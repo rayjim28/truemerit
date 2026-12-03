@@ -5,11 +5,13 @@
 <meta name="description" content="{{ (product.description or ('Shop ' ~ product.name ~ ' at TrueMerit Cleaning Supplies.'))|striptags|truncate(155, True, '') }}">
 {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
 <meta name="theme-color" content="#082956">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TrueMerit Cleaning Supplies">
 <meta property="og:title" content="{{ product.name }} | TrueMerit Cleaning Supplies">
 <meta property="og:description" content="{{ (product.description or product.name)|striptags|truncate(155, True, '') }}">
 {% if canonical_url %}<meta property="og:url" content="{{canonical_url}}">{% endif %}
 {% if seo_images %}<meta property="og:image" content="{{seo_images[0]}}">{% endif %}
-{% if canonical_url %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Product','name':product.name,'description':product.description or product.name,'image':seo_images,'sku':product.sku or '', 'offers':{'@type':'Offer','url':canonical_url,'priceCurrency':'USD','price':'%.2f'|format(product.price_cents / 100),'availability':'https://schema.org/InStock' if product.stock > 0 else 'https://schema.org/OutOfStock'}}|tojson }}</script>{% endif %}
+{% if canonical_url and seo_images %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Product','name':product.name,'description':product.description or product.name,'image':seo_images,'sku':product.sku or '', 'offers':{'@type':'Offer','url':canonical_url,'priceCurrency':'USD','price':'%.2f'|format(product.price_cents / 100),'availability':'https://schema.org/InStock' if product.stock > 0 else 'https://schema.org/OutOfStock'}}|tojson }}</script>{% endif %}
+{% if canonical_url %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'Home','item':canonical_url.split('/products/')[0] ~ '/'},{'@type':'ListItem','position':2,'name':product.name,'item':canonical_url}]}|tojson }}</script>{% endif %}
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-sticky-nav.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-header-polish.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-header-dropdown.css?v=orange-unified-2">
