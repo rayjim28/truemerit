@@ -12,7 +12,7 @@
 <header class="checkout-top">
   <a class="brand" href="/" aria-label="TrueMerit Cleaning Supplies home"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a>
   <div class="checkout-secure">{% if guest %}SECURE GUEST CHECKOUT{% else %}SIGNED IN <span>{{ customer.email }}</span>{% endif %}</div>
-  <a class="checkout-back" href="/?cart=1">Return to bag</a>
+  <a class="checkout-back" href="#checkout-items-heading">Review bag</a>
 </header>
 <main class="checkout-wrap">
   <div class="checkout-title">
@@ -33,7 +33,7 @@
     <section class="checkout-main" aria-label="Review and delivery details">
       <section class="checkout-panel" aria-labelledby="checkout-items-heading">
         <div class="checkout-step"><div><h2 id="checkout-items-heading" tabindex="-1">Your items</h2><p>Adjust quantities or remove items before continuing.</p></div></div>
-        <div class="checkout-bag-heading"><span id="checkout-count" aria-live="polite">0 items</span><a href="/?cart=1">Edit bag</a></div>
+        <div class="checkout-bag-heading"><span id="checkout-count" aria-live="polite">0 items</span><a href="#checkout-items-heading">Edit bag</a></div>
         <div id="checkout-items" class="checkout-items"><p class="checkout-loading">Loading your bag…</p></div>
       </section>
       <section class="checkout-panel" aria-labelledby="checkout-shipping-heading">
