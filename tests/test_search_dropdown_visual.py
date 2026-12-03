@@ -23,7 +23,7 @@ def test_search_suggestions_contrast():
     start = source.index('<div class="header-search"')
     end = source.index('<div class="nav-actions">', start)
     search = source[start:end]
-    search = search.replace('id="header-search"', 'id="header-search"').replace('class="header-search"', 'class="header-search open"')
+    search = search.replace('class="header-search"', 'class="header-search open"')
     search = search.replace('id="search-suggestions" hidden', 'id="search-suggestions"')
     search = search.replace('aria-label="Product search suggestions"></div>',
         'aria-label="Product search suggestions"><a id="suggestion-0" role="option" aria-selected="false" class="suggestion-row" href="/products/1"><img src="/static/images/default.svg" alt=""><span class="suggestion-copy"><strong>Extra long microfiber mop cleaning refill</strong><small>Mops and cleaning accessories · Sold out</small></span><span class="suggestion-price">$1,234.56</span></a></div>')
@@ -48,8 +48,8 @@ def test_search_suggestions_contrast():
             page.goto('http://visual.test/')
             row = page.locator('.suggestion-row')
             def check(selected=False):
-                bg = row.evaluate('el => getComputedStyle(el).backgroundColor')
-                assert bg == ('rgb(8, 41, 86)' if selected else 'rgb(255, 255, 255)')
+                bg = 'rgb(8, 41, 86)' if selected else 'rgb(255, 255, 255)'
+                playwright.expect(row).to_have_css('background-color', bg)
                 for selector in ('strong', 'small', '.suggestion-price'):
                     el = row.locator(selector)
                     fg = el.evaluate('el => getComputedStyle(el).color')
