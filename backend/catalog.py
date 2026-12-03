@@ -12,14 +12,15 @@ def serialize_product(p: Product):
       'wholesale_available':bool(p.wholesale_available)}
 
 
-def bundle_data(db: Session, b: Bundle):
+def bundle_data(db: Session, b: Bundle, products_by_id=None):
     """Negative catalog IDs distinguish bundles while preserving older cart API."""
     components = []
     available = 1_000_000
     retail = 0
     valid = bool(b.components)
     for part in b.components:
-        product = db.get(Product, part.product_id)
+        product = (db.get(Product, part.product_id) if products_by_id is None
+                   else products_by_id.get(part.product_id))
         if not product or not product.active or product.price_cents <= 0 or part.quantity < 1:
             valid = False
             available = 0
@@ -41,10 +42,14 @@ def bundle_data(db: Session, b: Bundle):
 
 
 def public_catalog(db: Session):
-    result = [serialize_product(p) for p in db.scalars(select(Product).where(
-        Product.active.is_(True), Product.price_cents > 0).order_by(Product.featured.desc(), Product.id)).all()]
+    products = db.scalars(select(Product).where(
+        Product.active.is_(True), Product.price_cents > 0).order_by(Product.featured.desc(), Product.id)).all()
+    # Reuse the active products already loaded, including their stock and prices.
+    # Missing/archived/unpriced components invalidate a bundle as before.
+    products_by_id = {p.id: p for p in products}
+    result = [serialize_product(p) for p in products]
     for bundle in db.scalars(select(Bundle).where(Bundle.active.is_(True), Bundle.price_cents > 0).order_by(Bundle.id)).all():
-        data = bundle_data(db,bundle)
+        data = bundle_data(db, bundle, products_by_id)
         if data['components_valid']:
             result.append(data)
     return result
