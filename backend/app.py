@@ -108,6 +108,27 @@ MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount('/media', StaticFiles(directory=MEDIA_DIR), name='media')
 templates = Jinja2Templates(directory=TEMPLATE_DIR)
 
+# Browser recovery pages must not change API or asset error contracts.
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from middleware.error_pages import browser_page, error_response, unexpected_response
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_error(request: Request, exc: StarletteHTTPException):
+    if exc.status_code >= 400 and browser_page(request):
+        return error_response(request, templates, exc.status_code, headers=exc.headers)
+    return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(request: Request, exc: RequestValidationError):
+    if browser_page(request):
+        return error_response(request, templates, 422)
+    return await request_validation_exception_handler(request, exc)
+
+
 @app.middleware('http')
 async def protect_private_pages(request: Request, call_next):
     # Entire staging site (including media, API endpoints and static assets) stays private.
@@ -132,16 +153,21 @@ async def protect_private_pages(request: Request, call_next):
                 content={'detail': 'TrueMerit Cleaning Supplies is open for browsing. Online orders are coming soon.'},
                 headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
     """Sensitive responses must not be cached or indexed by search engines."""
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        response = unexpected_response(request, templates, exc)
     path = request.url.path
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['Referrer-Policy'] = ('no-referrer' if path in ('/success', '/account/verify', '/account/reset') or path.startswith(
+    response.headers['Referrer-Policy'] = ('no-referrer' if response.status_code >= 400 or path in ('/success', '/account/verify', '/account/reset') or path.startswith(
         ('/guest/orders/', '/demo-order/', '/newsletter/')) else 'strict-origin-when-cross-origin')
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
     if payment_mode() == 'demo' or os.getenv('APP_ENV') == 'staging':
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-    if path.startswith('/static/') or path.startswith('/media/'):
+    if response.status_code >= 400:
+        response.headers['Cache-Control'] = 'no-store, private'
+    elif path.startswith('/static/') or path.startswith('/media/'):
         response.headers['Cache-Control'] = 'public, max-age=3600'
     if os.getenv('APP_ENV') in ('production','staging'):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
