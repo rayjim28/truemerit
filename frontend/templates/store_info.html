@@ -7,13 +7,44 @@
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4">
 <link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">
+{% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% endif %}
 </head>
-<body class="checkout-body tm-info-body">
+<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% endif %}">
 <header class="checkout-top"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a href="/" class="checkout-back">← Return to shop</a></header>
 <main class="v6-policy-page tm-info-card">
   <span class="section-kicker">TRUEMERIT CLEANING SUPPLIES / INFORMATION</span>
   <h1>{{title}}</h1>
-  {% if topic == 'contact' %}
+  {% if topic == 'shipping' %}
+  <p class="tm-shipping-intro">Find delivery options, current shipping charges and the store's shipping policy before placing your order.</p>
+  <section class="tm-shipping-section" aria-labelledby="shipping-options-title">
+    <h2 id="shipping-options-title">Delivery options</h2>
+    <div class="tm-shipping-rates">
+      <div class="tm-shipping-rate"><span>Standard delivery</span><strong>{{ '${:,.2f}'.format(settings.standard_shipping_cents / 100) }}</strong></div>
+      <div class="tm-shipping-rate"><span>Express delivery</span><strong>{{ '${:,.2f}'.format(settings.express_shipping_cents / 100) }}</strong></div>
+    </div>
+    <p class="tm-shipping-note">Shipping charges are based on the option selected at checkout. Review your final order total before payment.</p>
+  </section>
+  <section class="tm-shipping-section" aria-labelledby="shipping-policy-title">
+    <h2 id="shipping-policy-title">Shipping policy</h2>
+    {% if body | trim %}
+    <div class="tm-policy-prose">
+      {% for paragraph in body.replace('\r\n', '\n').split('\n\n') %}{% if paragraph | trim %}<p class="v6-policy-text">{{ paragraph | trim }}</p>{% endif %}{% endfor %}
+    </div>
+    {% else %}
+    <p class="tm-shipping-note">Shipping policy details are not currently available. Contact customer support to confirm delivery locations, handling and transit times before ordering.</p>
+    {% endif %}
+  </section>
+  <section class="tm-shipping-help" aria-labelledby="shipping-help-title">
+    <h2 id="shipping-help-title">Questions about a delivery?</h2>
+    <p>For questions about delivery availability, tracking or an existing shipment, contact our customer support team.</p>
+    <a class="tm-shipping-action" href="/information/contact">Contact customer support</a>
+    <div class="tm-shipping-links">
+      <a class="tm-shipping-link" href="/account">My account</a>
+      <a class="tm-shipping-link" href="/guest/order-lookup">Find a guest order</a>
+      <a class="tm-shipping-link" href="/information/returns">Returns &amp; refunds</a>
+    </div>
+  </section>
+  {% elif topic == 'contact' %}
   <p class="tm-info-intro">Questions about an order, product availability, or buying supplies in larger quantities? We're here to help.</p>
   <div class="tm-contact-options">
     {% if settings.contact_email %}<div><span>EMAIL SUPPORT</span><a href="mailto:{{settings.contact_email}}">{{settings.contact_email}}</a></div>{% endif %}
@@ -30,7 +61,7 @@
   {% else %}<p class="v6-policy-text">Details will be available before the store starts accepting live purchases.</p>{% endif %}
   <p class="tm-policy-contact">Need help understanding this policy? <a href="/information/contact">Contact TrueMerit customer support</a>.</p>
   {% endif %}
-  <a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>
+  {% if topic != 'shipping' %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
 </main>
 </body>
 </html>
