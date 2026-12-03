@@ -53,10 +53,17 @@ jobs:
       # Final all-modules pass: keep isolated SQLite databases per module.
       - name: Run complete Python test inventory
         run: |
+          failed=()
           for file in tests/test_*.py; do
             echo "::group::$file"
-            python -m pytest -q "$file" || exit 1
+            if ! python -m pytest -q "$file"; then
+              failed+=("$file")
+            fi
             echo "::endgroup::"
           done
+          if (( ${#failed[@]} > 0 )); then
+            printf 'Failed test module: %s\n' "${failed[@]}"
+            exit 1
+          fi
       - run: python -m pip check
       - run: for file in frontend/static/js/*.js; do node --check "$file" || exit 1; done
