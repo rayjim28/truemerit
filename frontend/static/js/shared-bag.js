@@ -37,7 +37,7 @@
     return true;
   }
   function refresh(){readCart();updateCounters();if(drawer.classList.contains('open')&&contextReady&&!loading){if(storageError)showLoadError('Your saved bag could not be read.');else renderDrawer();}}
-  function save() { try { localStorage.setItem(key, JSON.stringify(cart)); updateCounters(); document.dispatchEvent(new Event('truemerit:bag-changed')); return true; } catch { readCart(); toast('Your browser could not save the bag. Please try again.'); return false; } }
+  function save() { try { localStorage.setItem(key, JSON.stringify(cart)); updateCounters(); document.dispatchEvent(new CustomEvent('truemerit:bag-changed',{detail:{source:'shared-bag'}})); return true; } catch { readCart(); toast('Your browser could not save the bag. Please try again.'); return false; } }
   function validLines(){
     return Object.entries(cart).map(([id,qty]) => ({product:productById(id),qty:Number(qty)}))
       .filter(({product,qty}) => product && Number.isInteger(qty) && qty > 0);
@@ -81,6 +81,7 @@
     const stockIssue=missingIds.length>0||lines.some(({product,qty})=>qty>product.stock||qty>30);
     const total=lines.reduce((sum,l)=>sum+l.qty*l.product.price_cents,0);
     byId('cart-subtotal').textContent=money(total);
+    byId('drawer-bottom-note').textContent = window.ODJ_CHECKOUT_OPEN === false ? 'Online orders are not available yet.' : 'Shipping and applicable tax calculated at checkout.';
     if (window.ODJ_PUBLIC_PREVIEW === true || window.ODJ_CHECKOUT_OPEN === false) {
       byId('checkout-button').disabled = true;
       byId('checkout-message').textContent = 'Ordering will open soon. No purchases are being accepted.';
@@ -119,6 +120,7 @@
     if(Array.isArray(window.ODJ_PRODUCTS)){renderDrawer();return;}
     loading=true;contextReady=false;
     byId('drawer-items').textContent='Loading your shopping bag…';
+    byId('cart-status').textContent='Loading your shopping bag…';
     byId('checkout-button').disabled=true;byId('checkout-message').textContent='';
     try{if(await loadContext(run)&&run===generation&&drawer.classList.contains('open')){readCart();if(storageError)showLoadError('Your saved bag could not be read.');else renderDrawer();}}
     catch{if(run===generation&&drawer.classList.contains('open'))showLoadError('Unable to load your shopping bag. Check your connection and try again.');}
@@ -170,7 +172,7 @@
     if(btn.dataset.remove){const p=productById(btn.dataset.remove);delete cart[btn.dataset.remove];if(!save())return;renderDrawer();announceCart(`${p?.name||'Unavailable item'} removed from your bag.`);}
   });
   byId('checkout-button').addEventListener('click', () => {
-    if(!contextReady||loading||storageError)return;
+    if(!contextReady||loading||storageError||byId('checkout-button').disabled)return;
     if(window.ODJ_PUBLIC_PREVIEW === true || window.ODJ_CHECKOUT_OPEN === false){toast('Online orders will open soon.');return;}
     if(Object.keys(cart).some(id=>!productById(id))||validLines().some(({product,qty})=>qty>product.stock||qty>30)){toast('Update the highlighted items before continuing.');return;}
     if(!window.ODJ_GUEST_CHECKOUT_ENABLED && (!window.ODJ_CUSTOMER || !window.ODJ_CUSTOMER.signedIn)){
@@ -183,7 +185,7 @@
   window.TrueMeritBag={open:openCart,add,toast,refresh};
   window.addEventListener('storage',event=>{if(event.key===key||event.key===null)refresh();});
   window.addEventListener('pageshow',refresh);
-  document.addEventListener('truemerit:bag-changed',refresh);
+  document.addEventListener('truemerit:bag-changed',event=>{if(event.detail?.source!=='shared-bag')refresh();});
   readCart();updateCounters();
   if(new URLSearchParams(location.search).has('cart')&&location.pathname==='/')openCart();
 })();
