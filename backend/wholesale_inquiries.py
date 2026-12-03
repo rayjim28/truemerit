@@ -12,6 +12,7 @@ from database import Base, SessionLocal, Product, StoreSettings, EmailOutbox, no
 from security import is_admin, origin_allowed
 from notifications import queue_message
 from middleware.wholesale_email import inquiry_email, reply_email
+from backend.seo import canonical_origin
 
 class WholesaleInquiry(Base):
     __tablename__ = 'wholesale_inquiries'
@@ -245,5 +246,6 @@ def wholesale_request_page(request: Request):
         ]
 
     return _wholesale_templates.TemplateResponse(
-        request, 'wholesale.html', {'products': options}
+        request, 'wholesale.html', {'products': options,
+            'canonical_url': canonical_origin() + '/wholesale' if canonical_origin() else ''}
     )
