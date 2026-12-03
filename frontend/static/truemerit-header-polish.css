@@ -177,3 +177,56 @@
     transition: none;
   }
 }
+
+/* Predictive search: a light surface needs explicit dark foregrounds.
+   Selected rows (keyboard or pointer) retain white text on brand navy. */
+.site-header #header-search {box-sizing:border-box}
+.site-header #search-suggestions {
+  box-sizing:border-box;position:static;width:100%;min-width:0;
+  max-width:100%;margin-top:10px;padding:10px;border:1px solid #c5daed;
+  border-radius:10px;background:#fff;color:#082956;
+  max-height:min(64vh,460px);overflow-y:auto;box-shadow:none;
+}
+.site-header #search-suggestions[hidden],
+.site-header #suggestion-view-all[hidden]{display:none}
+.site-header #search-suggestions .suggestion-heading {
+  color:#345675;font-size:11px;letter-spacing:.09em;
+}
+.site-header #search-suggestions .suggestion-row {
+  box-sizing:border-box;min-width:0;min-height:64px;color:#082956;
+  background:#fff;border-color:transparent;border-radius:8px;
+}
+.site-header #search-suggestions .suggestion-row img {
+  background:#f4f8fc;
+}
+.site-header #search-suggestions .suggestion-copy strong {
+  color:#082956;font-size:14px;line-height:1.4;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.site-header #search-suggestions .suggestion-copy small {
+  color:#345675;font-size:12px;line-height:1.45;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.site-header #search-suggestions .suggestion-price {
+  color:#082956;font-size:13px;line-height:1.4;font-weight:800;flex-shrink:0;
+}
+.site-header #search-suggestions .suggestion-row:is(:hover,:focus-visible,.selected,[aria-selected="true"]) {
+  background:#082956;border-color:#082956;color:#fff;
+}
+.site-header #search-suggestions .suggestion-row:is(:hover,:focus-visible,.selected,[aria-selected="true"]) :is(strong,small,.suggestion-price){
+  color:#fff;
+}
+.site-header #search-suggestions .suggestion-empty{color:#345675;font-size:13px}
+.site-header #search-suggestions .suggestion-view-all {
+  color:#1153a2;border-top-color:#c5daed;font-size:13px;min-height:44px;
+}
+.site-header #search-suggestions .suggestion-view-all:hover{color:#082956;background:#eaf3fc}
+.site-header #search-suggestions :is(a,button):focus-visible{outline:2px solid #1153a2;outline-offset:-2px}
+@media(max-width:420px){
+  .site-header #search-suggestions{padding:8px}
+  .site-header #search-suggestions .suggestion-row{
+    display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 9px;padding:8px;
+  }
+  .site-header #search-suggestions .suggestion-row img{grid-row:1 / span 2;width:42px;height:48px;align-self:center}
+  .site-header #search-suggestions .suggestion-price{grid-column:2}
+}
