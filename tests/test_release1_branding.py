@@ -95,7 +95,12 @@ def test_admin_policy_styles_and_no_coupon_panel_on_screen():
     css = (STATIC / "truemerit-theme.css").read_text()
     assert 'data-feature="deferred-coupons"' in admin
     assert 'hidden aria-hidden="true" data-feature="deferred-coupons"' in admin
-    assert 'truemeritsupplies@gmail.com' in admin
+    # Support contact is owner-managed, not a hardcoded admin field.
+    assert 'type="email" name="contact_email"' in admin
+    assert 'type="tel" name="contact_phone"' in admin
+    script = (STATIC / "js" / "admin.js").read_text()
+    assert "api('/api/admin/settings')" in script
+    assert "api('/api/admin/settings',{method:'PUT'" in script
     assert 'class="v6-policy-page tm-info-card"' in policy
     assert "body.split('\\n\\n')" in policy
     assert 'href="/wholesale"' in policy

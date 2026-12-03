@@ -5,11 +5,13 @@
 <meta name="description" content="{{ (product.description or ('Shop ' ~ product.name ~ ' at TrueMerit Cleaning Supplies.'))|striptags|truncate(155, True, '') }}">
 {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
 <meta name="theme-color" content="#082956">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TrueMerit Cleaning Supplies">
 <meta property="og:title" content="{{ product.name }} | TrueMerit Cleaning Supplies">
 <meta property="og:description" content="{{ (product.description or product.name)|striptags|truncate(155, True, '') }}">
 {% if canonical_url %}<meta property="og:url" content="{{canonical_url}}">{% endif %}
 {% if seo_images %}<meta property="og:image" content="{{seo_images[0]}}">{% endif %}
-{% if canonical_url %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Product','name':product.name,'description':product.description or product.name,'image':seo_images,'sku':product.sku or '', 'offers':{'@type':'Offer','url':canonical_url,'priceCurrency':'USD','price':'%.2f'|format(product.price_cents / 100),'availability':'https://schema.org/InStock' if product.stock > 0 else 'https://schema.org/OutOfStock'}}|tojson }}</script>{% endif %}
+{% if canonical_url and seo_images %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Product','name':product.name,'description':product.description or product.name,'image':seo_images,'sku':product.sku or '', 'offers':{'@type':'Offer','url':canonical_url,'priceCurrency':'USD','price':'%.2f'|format(product.price_cents / 100),'availability':'https://schema.org/InStock' if product.stock > 0 else 'https://schema.org/OutOfStock'}}|tojson }}</script>{% endif %}
+{% if canonical_url %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'Home','item':canonical_url.split('/products/')[0] ~ '/'},{'@type':'ListItem','position':2,'name':product.name,'item':canonical_url}]}|tojson }}</script>{% endif %}
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4"><link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-sticky-nav.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-header-polish.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-header-dropdown.css?v=orange-unified-2">
@@ -20,6 +22,7 @@
 <link rel="stylesheet" href="/static/truemerit-product-overview-polish.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-related-polish.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-product-footer-polish.css?v=1">
+<link rel="stylesheet" href="/static/truemerit-cart.css?v=shared-bag-1">
 </head>
 <body class="product-page-body">
 {% if public_preview %}<div class="announcement" role="status">TRUEMERIT CLEANING SUPPLIES IS OPEN FOR BROWSING — ONLINE ORDERS COMING SOON</div>{% endif %}
@@ -27,14 +30,14 @@
 <header class="site-header"><div class="container nav-wrap">
 <a class="brand" href="/" aria-label="TrueMerit Cleaning Supplies home"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a>
 <nav class="main-nav" aria-label="Main navigation"><a href="/">Home</a><button type="button" class="tm-shop-dropdown-trigger" data-tm-menu-trigger aria-expanded="false" aria-controls="tm-header-menu">Shop <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><a href="/#about">Our promise</a></nav>
-<div class="nav-actions">{% if not public_preview or account_testing %}<a class="account-nav" href="/account" aria-label="{% if customer %}My account{% else %}Sign in{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 21c0-5.5 14.4-5.5 14.4 0"/></svg><span>{% if customer %}My account{% else %}Sign in{% endif %}</span></a>{% endif %}<a class="product-bag-link" href="/?cart=1" aria-label="Open shopping bag">Bag <span id="detail-bag-count">0</span></a><button type="button" class="tm-menu-trigger" data-tm-menu-trigger aria-label="Open navigation menu" aria-expanded="false" aria-controls="tm-header-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div class="nav-actions">{% if not public_preview or account_testing %}<a class="account-nav" href="/account" aria-label="{% if customer %}My account{% else %}Sign in{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 21c0-5.5 14.4-5.5 14.4 0"/></svg><span>{% if customer %}My account{% else %}Sign in{% endif %}</span></a>{% endif %}<a class="product-bag-link" href="/?cart=1" data-open-bag aria-controls="cart-drawer" aria-expanded="false" aria-label="Open shopping bag">Bag <span id="detail-bag-count">0</span></a><button type="button" class="tm-menu-trigger" data-tm-menu-trigger aria-label="Open navigation menu" aria-expanded="false" aria-controls="tm-header-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 </div>{% include "_header_shop_dropdown.html" %}
 </header>
 <main>
 <div class="container"><nav class="product-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/#shop">Shop</a><span>/</span><span aria-current="page">{{product.name}}</span></nav></div>
 <section class="container product-detail-shell" id="productoverview" aria-labelledby="product-title">
  <div class="product-detail-gallery"><div class="product-detail-image"><span class="product-badge">{{product.badge or ('FEATURED ITEM' if product.featured else 'EVERYDAY ESSENTIAL')}}</span><img src="{{product.image_url or '/static/images/default.svg'}}" alt="{{product.name}}" id="detail-image" fetchpriority="high" decoding="async"></div>
- {% if product.additional_images %}<div class="product-image-thumbs" aria-label="Product photo gallery"><button type="button" class="detail-thumbnail selected" data-image="{{product.image_url or '/static/images/default.svg'}}" aria-label="View main product photo" aria-pressed="true"><img src="{{product.image_url or '/static/images/default.svg'}}" alt=""></button>{% for photo in product.additional_images %}<button type="button" class="detail-thumbnail" data-image="{{photo}}" aria-label="View product photo {{loop.index + 1}}" aria-pressed="false"><img src="{{photo}}" alt=""></button>{% endfor %}</div>{% endif %}
+ {% if product.additional_images %}<div class="product-image-thumbs" aria-label="Product photo gallery"><button type="button" class="detail-thumbnail selected" data-image="{{product.image_url or '/static/images/default.svg'}}" aria-label="View main product photo" aria-pressed="true"><img src="{{product.image_url or '/static/images/default.svg'}}" alt="" width="56" height="56" decoding="async"></button>{% for photo in product.additional_images %}<button type="button" class="detail-thumbnail" data-image="{{photo}}" aria-label="View product photo {{loop.index + 1}}" aria-pressed="false"><img src="{{photo}}" alt="" width="56" height="56" loading="lazy" decoding="async"></button>{% endfor %}</div>{% endif %}
  </div>
  <div class="product-detail-panel"><div class="product-detail-overline"><span class="detail-gold-line" aria-hidden="true"></span>{{product.category | upper}}</div>
   <h1 id="product-title">{{product.name}}</h1>
@@ -102,13 +105,14 @@
  <div class="container">
   <div class="tm-product-footer-top">
    <div class="tm-product-footer-identity"><a href="/" class="footer-brand" aria-label="TrueMerit Cleaning Supplies home">TrueMerit<span>.</span></a><p>Quality You Can Trust.<br>Prices You'll Appreciate.</p></div>
-   <nav class="tm-product-footer-nav" aria-label="Footer navigation"><h2>Helpful links</h2><ul role="list"><li><a href="/#shop">Shop all products</a></li><li><a href="/information/contact">Customer support</a></li><li><a href="/information/shipping">Shipping policy</a></li><li><a href="/information/returns">Returns &amp; refunds</a></li></ul></nav>
+   <nav class="tm-product-footer-nav" aria-label="Footer navigation"><h2>Helpful links</h2><ul role="list"><li><a href="/#shop">Shop all products</a></li><li><a href="/information/contact">Customer support</a></li><li><a href="/information/shipping">Shipping policy</a></li><li><a href="/information/returns">Returns &amp; refunds</a></li><li><a href="/information/privacy">Privacy policy</a></li><li><a href="/information/terms">Terms of service</a></li></ul></nav>
   </div>
   <div class="tm-product-footer-bottom"><p>© {{ now_year or '2026' }} TrueMerit Cleaning Supplies. Operated by ODJ Group LLC.</p><p>Checkout powered by Stripe.</p></div>
  </div>
 </footer>
+{% include "_shopping_bag.html" %}
 <script>window.ODJ_DETAIL_PRODUCT = {{ product | tojson }};</script>
-<script src="/static/js/analytics.js?v=7-4" defer></script><script src="/static/js/product.js?v=detail-heart-3" defer></script>
+<script src="/static/js/analytics.js?v=7-4" defer></script><script src="/static/js/shared-bag.js?v=1" defer></script><script src="/static/js/product.js?v=shared-bag-1" defer></script>
 <script src="/static/js/truemerit-suggested-products.js?v=2" defer></script>
 <script src="/static/js/tm-bulk-form.js?v=1" defer></script>
 <script src="/static/js/truemerit-header-dropdown.js?v=1" defer></script>

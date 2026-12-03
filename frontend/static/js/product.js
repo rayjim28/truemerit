@@ -9,13 +9,15 @@
   if(!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
   const currentCount = () => Object.values(cart).reduce((sum, n) => sum + (Number.isInteger(Number(n)) && Number(n) > 0 ? Number(n) : 0), 0);
   function update(){
+    try {cart = JSON.parse(localStorage.getItem(key)) || {}; } catch {cart = {};}
+    if(!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
     byId('detail-qty').textContent = quantity;
     byId('detail-bag-count').textContent = currentCount();
     byId('detail-minus').disabled = product.stock < 1 || quantity <= 1;
-    byId('detail-plus').disabled = product.stock < 1 || quantity >= product.stock;
+    byId('detail-plus').disabled = product.stock < 1 || quantity >= Math.min(product.stock,30);
   }
   byId('detail-minus').addEventListener('click', () => {quantity = Math.max(1, quantity - 1); update();});
-  byId('detail-plus').addEventListener('click', () => {quantity = Math.min(product.stock, quantity + 1); update();});
+  byId('detail-plus').addEventListener('click', () => {quantity = Math.min(product.stock,30, quantity + 1); update();});
   byId('detail-add').addEventListener('click', () => {
     const message = byId('detail-feedback');
     if(product.stock <= 0){message.textContent='This product is currently sold out.';return;}
@@ -23,7 +25,7 @@
     try {cart = JSON.parse(localStorage.getItem(key)) || {}; } catch {cart = {};}
     if(!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
     const inBag = Math.max(0, Number(cart[product.id]) || 0);
-    if(inBag + quantity > product.stock){
+    if(inBag + quantity > Math.min(product.stock,30)){
       message.textContent = `Only ${product.stock} available. You already have ${inBag} in your bag.`;
       return;
     }
@@ -35,6 +37,7 @@
     window.odjTrack?.('add_to_cart',product.id);
     message.textContent = `${quantity} × ${product.name} added to your bag. ✓`;
     update();
+    document.dispatchEvent(new Event('truemerit:bag-changed'));
   });
   document.querySelectorAll('.detail-thumbnail').forEach(button => button.addEventListener('click', () => {
     byId('detail-image').src = button.dataset.image;
@@ -43,6 +46,8 @@
       item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
     });
   }));
+  document.addEventListener('truemerit:bag-changed',update);
+  window.addEventListener('storage',event=>{if(event.key===key||event.key===null)update();});
   update();
   window.odjTrack?.('product_view',product.id);
 })();

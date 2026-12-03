@@ -20,12 +20,13 @@ def store_settings(db):
             'contact_email':saved.contact_email, 'contact_phone':saved.contact_phone,
             'announcement':saved.announcement, 'shipping_policy':saved.shipping_policy,
             'return_policy':saved.return_policy,
+            'privacy_policy':saved.privacy_policy, 'terms_of_service':saved.terms_of_service,
             'standard_shipping_cents':saved.standard_shipping_cents,
             'express_shipping_cents':saved.express_shipping_cents,
         }
     return {
         'contact_email':'truemeritsupplies@gmail.com','contact_phone':'(347) 754-7717','announcement':'',
-        'shipping_policy':'','return_policy':'',
+        'shipping_policy':'','return_policy':'','privacy_policy':'','terms_of_service':'',
         'standard_shipping_cents':int(os.getenv('SHIPPING_CENTS','795')),
         'express_shipping_cents':int(os.getenv('EXPRESS_SHIPPING_CENTS','1495')),
     }

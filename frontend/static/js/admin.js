@@ -4,9 +4,20 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
   const api = async (url, opts = {}) => {
-    const res = await fetch(url, {credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts});
-    const json = await res.json();
-    if (!res.ok) throw new Error(typeof json.detail === 'string' ? json.detail : 'Request failed');
+    let res;
+    try {
+      res = await fetch(url, {credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts});
+    } catch {
+      throw new Error('Could not reach the store. Check your connection and verify the current record before retrying.');
+    }
+    const json = await res.json().catch(()=>null);
+    if (res.status===401) throw new Error('Your admin session expired. Sign in again in a separate tab before retrying. Keep this page open to preserve unsaved changes.');
+    if (res.status===403) throw new Error('This action was blocked. Verify your access and try again.');
+    if (!res.ok) {
+      if (res.status>=500) throw new Error('The service is temporarily unavailable. Verify the current record before retrying.' + (typeof json?.reference==='string' && /^[a-f0-9]{12}$/.test(json.reference) ? ' Support reference: '+json.reference : ''));
+      throw new Error(typeof json?.detail==='string' ? json.detail : 'Request failed. Review the information and try again.');
+    }
+    if (json===null) throw new Error('The store returned an unexpected response. Verify the current record before retrying.');
     return json;
   };
   if ($('login-form')) {
@@ -104,7 +115,11 @@
       $('v74-popular-products').innerHTML=list(data.popular_products,'popular');
       $('v74-paid-products').innerHTML=list(data.paid_product_sales,'paid');
       $('v74-analytics-note').textContent=data.note + ' Newsletter total covers all time; other metrics cover the last 30 days. Ad attribution is not connected.';
-    }catch(err){stats.textContent=err.message;}
+    }catch(err){
+      stats.textContent=err.message;
+      for(const id of ['v74-daily-chart','v74-popular-products','v74-paid-products'])$(id).replaceChildren();
+      $('v74-analytics-note').textContent='Current analytics could not be loaded. Refresh to try again.';
+    }
   }
   $('refresh-analytics').addEventListener('click',loadAnalytics);
   let retentionBusy=false;
@@ -334,9 +349,8 @@
     const form=new FormData();form.append('file',file);
     bundleBusy=true;bundleControls();bundleStatus('Uploading photo…');
     try{
-      const response=await fetch('/api/admin/upload-image',{method:'POST',body:form,credentials:'same-origin'});
-      const data=await response.json();
-      if(!response.ok||typeof data.url!=='string'||!data.url)throw Error(typeof data.detail==='string'?data.detail:'Photo upload failed.');
+      const data=await api('/api/admin/upload-image',{method:'POST',body:form,headers:{}});
+      if(typeof data.url!=='string'||!data.url)throw Error('Photo upload could not be confirmed.');
       bundleForm.elements.image_url.value=data.url;
       bundleStatus('Photo uploaded. Save the bundle to use it.','success');
     }catch(err){bundleStatus(err.message,'error');}
@@ -670,9 +684,8 @@
         if(photo.file){
           editorStatus('Uploading photo '+(i+1)+' of '+photos.length+'…','loading');
           const fd=new FormData();fd.append('file',photo.file);
-          const r=await fetch('/api/admin/upload-image',{method:'POST',body:fd,credentials:'same-origin'});
-          const data=await r.json();
-          if(!r.ok||typeof data.url!=='string'||!data.url)throw new Error(typeof data.detail==='string'?data.detail:'Photo upload failed.');
+          const data=await api('/api/admin/upload-image',{method:'POST',body:fd,headers:{}});
+          if(typeof data.url!=='string'||!data.url)throw new Error('Photo upload could not be confirmed.');
           releasePhoto(photo);photo.url=data.url;delete photo.file;delete photo.preview;
         }
         urls.push(photo.url);
@@ -689,7 +702,7 @@
     finally{if(busy)editorBusy(false);}
   });
   const settingsForm=$('store-settings-form');
-  const settingsKeys=['contact_email','contact_phone','announcement','shipping_policy','return_policy','standard_shipping','express_shipping'];
+  const settingsKeys=['contact_email','contact_phone','announcement','shipping_policy','return_policy','privacy_policy','terms_of_service','standard_shipping','express_shipping'];
   let settingsOriginal=null,settingsBusy=false,emailQueueBusy=false;
   const readSettings=()=>Object.fromEntries(settingsKeys.map(key=>[key,settingsForm.elements[key].value]));
   const settingsDirty=()=>settingsOriginal!==null&&JSON.stringify(readSettings())!==JSON.stringify(settingsOriginal);
@@ -697,7 +710,7 @@
     const node=$('settings-status');node.textContent=message;node.dataset.state=state;
   }
   function settingsCounts(){
-    for(const [key,max] of [['announcement',180],['shipping_policy',2500],['return_policy',2500]]){
+    for(const [key,max] of [['announcement',180],['shipping_policy',2500],['return_policy',2500],['privacy_policy',20000],['terms_of_service',20000]]){
       $('settings-'+key+'-count').textContent=settingsForm.elements[key].value.length.toLocaleString('en-US')+' / '+max.toLocaleString('en-US')+' characters';
     }
   }

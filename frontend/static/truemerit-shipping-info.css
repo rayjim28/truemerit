@@ -1,0 +1,27 @@
+/* Shipping information only; checkout and other policy pages are unchanged. */
+.tm-shipping-page .checkout-top .checkout-back{color:#082956;background:#fff;font-weight:750;line-height:1.35;text-align:center}
+.tm-shipping-page .checkout-top .brand{flex:0 1 auto}
+.tm-shipping-page .checkout-top .checkout-back{flex:0 0 auto;max-width:48%;white-space:normal}
+.tm-shipping-page .tm-info-card{box-sizing:border-box;width:calc(100% - 32px);max-width:960px;min-width:0}
+.tm-shipping-page .tm-shipping-intro{max-width:65ch;color:#345675;font-size:1rem;line-height:1.7;margin:0 0 25px}
+.tm-shipping-page .tm-shipping-section{border-top:1px solid #d0e1ef;padding-top:24px;margin-top:24px;min-width:0}
+.tm-shipping-page .tm-shipping-section h2{margin:0 0 12px;color:#082956;font-size:1.35rem;letter-spacing:-.02em;line-height:1.35}
+.tm-shipping-page .tm-shipping-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 12px}
+.tm-shipping-page .tm-shipping-rate{min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1px solid #c5daed;background:#eaf3fc;border-radius:12px;padding:18px;color:#082956}
+.tm-shipping-page .tm-shipping-rate span{font-size:.95rem;font-weight:700}
+.tm-shipping-page .tm-shipping-rate strong{font-size:1.25rem;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tm-shipping-page .tm-shipping-note{font-size:.875rem;color:#345675;line-height:1.65;margin:0}
+.tm-shipping-page .tm-policy-prose{border:0;padding:0}
+.tm-shipping-page .tm-policy-prose .v6-policy-text{color:#254967;font-size:1rem;line-height:1.8;margin:0 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tm-shipping-page .tm-policy-prose .v6-policy-text:last-child{margin-bottom:0}
+.tm-shipping-page .tm-shipping-help{background:#eaf3fc;border:1px solid #c5daed;border-left:4px solid #ff821c;border-radius:12px;padding:20px;margin-top:28px}
+.tm-shipping-page .tm-shipping-help h2{font-size:1.2rem;margin:0 0 8px;color:#082956}
+.tm-shipping-page .tm-shipping-help p{color:#345675;line-height:1.65;font-size:.95rem;margin:0 0 14px}
+.tm-shipping-page .tm-shipping-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.tm-shipping-page .tm-info-card .tm-shipping-action{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;border-radius:9px;padding:11px 16px;font-weight:750;font-size:.875rem;line-height:1.4;max-width:100%;text-align:center;color:#082956;background:#ff821c;border:1px solid #ff821c}
+.tm-shipping-page .tm-info-card .tm-shipping-action:hover{background:#ef7610}
+.tm-shipping-page .tm-info-card .tm-shipping-link{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #adcbe4;border-radius:9px;color:#1153a2;font-size:.875rem;font-weight:700;text-decoration:none;text-align:center}
+.tm-shipping-page .tm-info-card .tm-shipping-link:hover{background:#eaf3fc}
+.tm-shipping-page :is(a,button):focus-visible{outline:3px solid #1153a2;outline-offset:2px}
+@media(max-width:700px){.tm-shipping-page .tm-info-card{margin:20px auto 40px;padding:24px 18px}.tm-shipping-page .checkout-top .tm-brand-logo{width:clamp(116px,42vw,172px);height:auto;max-height:58px}.tm-shipping-page .checkout-top .checkout-back{font-size:.8rem;padding:8px 10px}}
+@media(max-width:480px){.tm-shipping-page .tm-shipping-rates{grid-template-columns:minmax(0,1fr)}.tm-shipping-page .tm-shipping-help{padding:16px}.tm-shipping-page .tm-shipping-links{flex-direction:column}.tm-shipping-page .tm-shipping-action,.tm-shipping-page .tm-shipping-link{width:100%}.tm-shipping-page .tm-info-card h1{font-size:clamp(28px,8vw,36px)}}

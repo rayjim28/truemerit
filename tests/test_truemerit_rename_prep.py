@@ -36,12 +36,13 @@ def test_setup_diagnostics_use_true_merit():
 def test_compatibility_identifiers_remain_unchanged():
     # Renaming persistent keys/salts may orphan existing customer state.
     for path in (
-        "frontend/static/js/store.js",
+        "frontend/static/js/shared-bag.js",
         "frontend/static/js/product.js",
         "frontend/static/js/checkout.js",
         "frontend/static/js/account.js",
     ):
         assert "odj-cart-v1" in read(path), path
+    assert "window.TrueMeritBag.add" in read("frontend/static/js/store.js")
     assert "COOKIE_NAME = 'odj_admin'" in read("backend/security.py")
     assert "GUEST_CHECKOUT_ENABLED=false" in read(".env.example")
     assert "salt='odj-'+purpose+'-v6'" in read("backend/app.py")

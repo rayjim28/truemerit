@@ -64,7 +64,9 @@ def test_product_editor_validation_and_save(width):
         playwright.expect(page.locator('#editor-photo-count')).to_have_text('2 / 6 photos')
         page.locator('[data-photo-up="1"]').click()
         assert page.locator('.catalog-photo-tile img').first.get_attribute('src').endswith('two.png')
-        assert page.locator('#save-product').evaluate("el => getComputedStyle(el).backgroundColor") == 'rgb(255, 130, 28)'
+        # Wait for the hover color transition to finish before checking the exact brand color.
+        page.mouse.move(0, 0)
+        playwright.expect(page.locator('#save-product')).to_have_css('background-color', 'rgb(255, 130, 28)')
         assert page.locator('#product-modal .catalog-modal').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
         page.locator('#save-product').click()
         playwright.expect(modal).to_be_hidden()

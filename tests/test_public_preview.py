@@ -38,7 +38,13 @@ def test_public_browse_only_preview(monkeypatch):
         assert home.status_code == 200, home.text
         assert 'ONLINE ORDERS COMING SOON' in home.text
         assert 'window.ODJ_PUBLIC_PREVIEW = true' in home.text
-        assert 'Checkout coming soon' in (Path(__file__).resolve().parents[1] / 'frontend/static/js/store.js').read_text()
+        assert '/static/js/shared-bag.js?v=' in home.text
+        bag_script = (Path(__file__).resolve().parents[1] / 'frontend/static/js/shared-bag.js').read_text()
+        assert 'Checkout coming soon' in bag_script
+        context = client.get('/api/bag/context')
+        assert context.status_code == 200
+        assert context.json()['checkout_open'] is False
+        assert 'no-store' in context.headers['cache-control']
         assert home.headers.get('x-robots-tag') == 'noindex, nofollow'
         assert client.get('/static/style.css').status_code == 200
         assert client.get('/admin').status_code == 200

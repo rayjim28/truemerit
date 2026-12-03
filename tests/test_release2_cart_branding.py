@@ -5,7 +5,8 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 HOME = (ROOT / "frontend/templates/index.html").read_text()
 CART = (ROOT / "frontend/static/truemerit-cart.css").read_text()
-STORE_JS = (ROOT / "frontend/static/js/store.js").read_text()
+BAG_JS = (ROOT / "frontend/static/js/shared-bag.js").read_text()
+BAG = (ROOT / "frontend/templates/_shopping_bag.html").read_text()
 
 
 def test_cart_theme_loads_after_legacy_css_and_uses_truemerit_palette():
@@ -14,7 +15,9 @@ def test_cart_theme_loads_after_legacy_css_and_uses_truemerit_palette():
     assert theme, 'Homepage must load the TrueMerit stylesheet'
     assert HOME.index('style.css?v=7-4') < theme.start()
     assert theme.start() < HOME.index('truemerit-cart.css?v=bag-polish-1')
-    assert 'TRUEMERIT / YOUR BAG' in HOME
+    assert '{% include "_shopping_bag.html" %}' in HOME
+    assert 'TRUEMERIT / YOUR BAG' in BAG
+    assert re.search(r'src="/static/js/shared-bag\.js\?v=[^"]+"', HOME)
     assert re.search(r'src="/static/js/store\.js\?v=[^"]+"', HOME)
     for selector in (
         ".cart-drawer",
@@ -46,17 +49,19 @@ def test_cart_theme_loads_after_legacy_css_and_uses_truemerit_palette():
 
 
 def test_cart_empty_state_links_back_to_shop_without_changing_checkout():
-    assert '<div class="cart-empty"' in STORE_JS
-    assert 'class="cart-empty-shop-link"' in STORE_JS
-    assert 'Explore cleaning supplies' in STORE_JS
-    assert "btn.classList.contains('cart-empty-shop-link')" in STORE_JS
-    assert "closeCart();" in STORE_JS
-    assert "byId('shop').scrollIntoView({behavior:'smooth'});" in STORE_JS
-    assert 'data-qty="${p.id}"' in STORE_JS
-    assert 'data-remove="${p.id}"' in STORE_JS
-    assert "changeQty(btn.dataset.qty,Number(btn.dataset.step))" in STORE_JS
-    assert "window.location.assign('/checkout')" in STORE_JS
-    assert "window.ODJ_GUEST_CHECKOUT_ENABLED" in STORE_JS
+    assert '<div class="cart-empty"' in BAG_JS
+    assert 'class="cart-empty-shop-link"' in BAG_JS
+    assert 'Explore cleaning supplies' in BAG_JS
+    assert "btn.classList.contains('cart-empty-shop-link')" in BAG_JS
+    assert "closeCart();" in BAG_JS
+    assert "const shop=byId('shop');if(shop)shop.scrollIntoView(" in BAG_JS
+    assert "prefers-reduced-motion: reduce" in BAG_JS
+    assert "else location.assign('/#shop');" in BAG_JS
+    assert 'data-qty="${p.id}"' in BAG_JS
+    assert 'data-remove="${p.id}"' in BAG_JS
+    assert "changeQty(btn.dataset.qty,Number(btn.dataset.step))" in BAG_JS
+    assert "window.location.assign('/checkout')" in BAG_JS
+    assert "window.ODJ_GUEST_CHECKOUT_ENABLED" in BAG_JS
 
 
 def test_cart_styles_are_scoped_and_css_is_balanced():
@@ -78,4 +83,4 @@ def test_checkout_arrow_circle_is_green_without_affecting_checkout_flow():
     assert 'background:#178447;' in base
     assert 'background:#116b38;' in hover
     assert 'color:#fff;' in base
-    assert 'Review checkout <span class="checkout-arrow"' in STORE_JS
+    assert 'Review checkout <span class="checkout-arrow"' in BAG_JS

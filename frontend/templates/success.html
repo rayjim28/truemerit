@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/static/style.css?v=7-4">
 <link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">
 <link rel="stylesheet" href="/static/truemerit-confirmation.css?v=2">
+{% if incomplete %}<link rel="stylesheet" href="/static/truemerit-cart.css?v=shared-bag-1">{% endif %}
 </head>
 <body class="tm-confirmation-body">
 <header class="tm-confirmation-header"><a class="brand" href="/" aria-label="TrueMerit Cleaning Supplies home"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="tm-confirmation-header-link" href="/information/contact">Order help</a></header>
@@ -31,7 +32,7 @@
       <div class="tm-confirmation-actions tm-confirmation-main-actions">
         {% if pending %}<button class="tm-confirmation-primary" id="confirmation-refresh" type="button">Check payment status</button><noscript><p>Refresh this page to check the latest payment status.</p></noscript>
         {% elif confirmed %}<a class="tm-confirmation-primary" href="/#shop">Continue shopping <svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></a>
-        {% elif incomplete %}<a class="tm-confirmation-primary" href="/?cart=1">Review your bag</a>
+        {% elif incomplete %}<a class="tm-confirmation-primary" href="/?cart=1" data-open-bag aria-controls="cart-drawer" aria-expanded="false">Review your bag</a>
         {% else %}<a class="tm-confirmation-primary" href="/information/contact">Contact order support</a>{% endif %}
         <a class="tm-confirmation-secondary" href="/guest/order-lookup">Guest order lookup</a>
       </div>
@@ -53,5 +54,6 @@
   <footer class="tm-confirmation-footer"><p>TrueMerit Cleaning Supplies</p><a href="/">Back to the shop</a></footer>
 </main>
 <script src="/static/js/confirmation.js?v=1" defer></script>
+{% if incomplete %}{% include "_shopping_bag.html" %}<script src="/static/js/shared-bag.js?v=1" defer></script>{% endif %}
 </body>
 </html>

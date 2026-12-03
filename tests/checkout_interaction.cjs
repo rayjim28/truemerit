@@ -7,7 +7,7 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../frontend
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return {promise, resolve}; };
 
-function fixture({qty = 2, stock = 8, quoteHandler, paymentUrl, paymentSessionId} = {}) {
+function fixture({qty = 2, stock = 8, quoteHandler, paymentUrl, paymentSessionId, paymentStatus=409, paymentNetworkError=false} = {}) {
   const nodes = new Map(), calls = [], destinations = [], storage = new Map([['odj-cart-v1', JSON.stringify({1:qty})]]);
   function node(id) {
     if (id === 'shipping-address' || id === 'shipping-fields' || id === 'guest-email') return null;
@@ -39,7 +39,10 @@ function fixture({qty = 2, stock = 8, quoteHandler, paymentUrl, paymentSessionId
         const result = {subtotal_cents:subtotal,shipping_cents:shipping,total_before_tax_cents:subtotal+shipping,tax_note:'Tax is calculated before payment.'};
         return quoteHandler ? quoteHandler(data,result,response) : response(result);
       }
-      if (path === '/api/checkout') return paymentUrl ? response({url:paymentUrl,session_id:paymentSessionId}) : response({detail:'Payment is temporarily unavailable. Please try again.'},503);
+      if (path === '/api/checkout') {
+        if(paymentNetworkError)throw new TypeError('Connection interrupted');
+        return paymentUrl ? response({url:paymentUrl,session_id:paymentSessionId}) : response({detail:'Inventory changed. Review your shopping bag.'},paymentStatus);
+      }
       throw Error('Unexpected request: '+path);
     },
   });
@@ -75,7 +78,7 @@ function fixture({qty = 2, stock = 8, quoteHandler, paymentUrl, paymentSessionId
   assert.equal(g.node('shipping-methods').disabled,true,'Delivery cannot change during handoff');
   await Promise.all([first,duplicate]);
   assert.equal(g.calls.filter(c=>c.path==='/api/checkout').length,1,'One request for repeated payment clicks');
-  assert.match(g.node('checkout-feedback').textContent,/Payment is temporarily unavailable/,'Payment error survives quote refresh');
+  assert.match(g.node('checkout-feedback').textContent,/Inventory changed/,'Confirmed rejection survives quote refresh');
   assert.equal(g.node('checkout-submit').disabled,false);
   assert.equal(g.node('shipping-methods').disabled,false);
   assert.equal(g.destinations.length,0);
@@ -85,6 +88,22 @@ function fixture({qty = 2, stock = 8, quoteHandler, paymentUrl, paymentSessionId
   g.failCatalog(false);await g.node('checkout-retry').listeners.click();
   assert.equal(g.node('checkout-total').textContent,'$38.95');
   assert.equal(g.node('checkout-submit').disabled,false);
+
+  // A server failure or interrupted response is not a confirmed rejection.
+  for (const options of [{paymentStatus:503},{paymentNetworkError:true}]) {
+    const uncertain=fixture(options);await tick();
+    await uncertain.node('checkout-submit').listeners.click();
+    assert.match(uncertain.node('checkout-feedback').textContent,/could not confirm the checkout request/);
+    assert.equal(uncertain.node('checkout-feedback').dataset.state,'uncertain');
+    assert.equal(uncertain.node('checkout-submit').disabled,true);
+    assert.equal(uncertain.node('checkout-retry').hidden,true);
+    assert.equal(uncertain.destinations.length,0);
+    assert.equal(JSON.parse(uncertain.storage.get('odj-cart-v1'))[1],2);
+    uncertain.changeService('express');await tick();
+    await uncertain.node('checkout-submit').listeners.click();
+    assert.equal(uncertain.calls.filter(c=>c.path==='/api/checkout').length,1,'Uncertain payment must not be resubmitted from the same page');
+    assert.match(uncertain.node('checkout-feedback').textContent,/could not confirm/);
+  }
 
   const h=fixture({qty:31,stock:50});await tick();
   assert.match(h.node('checkout-items').innerHTML,/30 or fewer/,'Excess quantities stay visible for correction');

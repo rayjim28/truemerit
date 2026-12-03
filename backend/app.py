@@ -108,6 +108,33 @@ MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount('/media', StaticFiles(directory=MEDIA_DIR), name='media')
 templates = Jinja2Templates(directory=TEMPLATE_DIR)
 
+# Browser recovery pages must not change API or asset error contracts.
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
+from middleware.error_pages import browser_page, error_response, unexpected_response
+from backend.seo import canonical_origin, private_path
+from backend.information import PAGES, information_paths
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_error(request: Request, exc: StarletteHTTPException):
+    if exc.status_code >= 400 and browser_page(request):
+        return error_response(request, templates, exc.status_code, headers=exc.headers)
+    return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(request: Request, exc: RequestValidationError):
+    if browser_page(request):
+        return error_response(request, templates, 422)
+    # FastAPI's default errors may echo passwords, reset tokens and other input.
+    # Keep the field location and error code, but never return raw input/context.
+    details = [{'loc': list(error.get('loc', ())), 'type': error.get('type', 'invalid'),
+                'msg': 'Invalid or missing value.'} for error in exc.errors()]
+    return JSONResponse({'detail': details}, status_code=422)
+
+
 @app.middleware('http')
 async def protect_private_pages(request: Request, call_next):
     # Entire staging site (including media, API endpoints and static assets) stays private.
@@ -132,17 +159,31 @@ async def protect_private_pages(request: Request, call_next):
                 content={'detail': 'TrueMerit Cleaning Supplies is open for browsing. Online orders are coming soon.'},
                 headers={'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
     """Sensitive responses must not be cached or indexed by search engines."""
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        response = unexpected_response(request, templates, exc)
     path = request.url.path
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['Referrer-Policy'] = ('no-referrer' if path in ('/success', '/account/verify', '/account/reset') or path.startswith(
+    response.headers['Referrer-Policy'] = ('no-referrer' if response.status_code >= 400 or path in ('/success', '/account/verify', '/account/reset') or path.startswith(
         ('/guest/orders/', '/demo-order/', '/newsletter/')) else 'strict-origin-when-cross-origin')
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
     if payment_mode() == 'demo' or os.getenv('APP_ENV') == 'staging':
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-    if path.startswith('/static/') or path.startswith('/media/'):
-        response.headers['Cache-Control'] = 'public, max-age=3600'
+    if private_path(path) or response.status_code >= 400:
+        response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    if response.status_code >= 400:
+        response.headers['Cache-Control'] = 'no-store, private'
+    elif path.startswith(('/static/', '/media/')):
+        # Private staging must never be cached by a shared proxy.
+        if os.getenv('APP_ENV', '').lower() == 'staging' and not public_storefront_preview():
+            response.headers['Cache-Control'] = 'no-store, private'
+        elif re.fullmatch(r'/media/[0-9a-f]{32}\.webp', path):
+            # Uploads receive unique names; a replacement has a new URL.
+            response.headers['Cache-Control'] = 'public, max-age=86400'
+        else:
+            response.headers['Cache-Control'] = 'public, max-age=3600'
     if os.getenv('APP_ENV') in ('production','staging'):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
     if path == '/admin' or path.startswith('/api/admin/'):
@@ -150,36 +191,46 @@ async def protect_private_pages(request: Request, call_next):
         response.headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
     elif path.startswith('/newsletter/') or path in ('/account', '/checkout', '/success') or path.startswith(('/account/', '/api/store/')) or path.startswith(('/api/account/','/api/checkout/','/demo-order/','/guest/','/api/guest/')):
         response.headers['Cache-Control'] = 'no-store, private'
+    # Customer-specific storefront HTML must not be shared or reused with
+    # stale account state. Catalog prices and stock remain server-authoritative.
+    if path == '/' or path.startswith('/products/'):
+        response.headers['Cache-Control'] = 'no-store, private'
     return response
 
 @app.get('/robots.txt', include_in_schema=False)
 def robots_txt():
     from fastapi.responses import PlainTextResponse
-    if payment_mode() == 'demo':
+    if payment_mode() == 'demo' or os.getenv('APP_ENV', '').lower() == 'staging':
         return PlainTextResponse('User-agent: *\nDisallow: /\nDisallow: /admin\nDisallow: /api/admin/\nDisallow: /account\nDisallow: /newsletter/\n')
-    root = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
-    sitemap = f'Sitemap: {root}/sitemap.xml\n' if root.startswith('https://') else ''
-    return PlainTextResponse('User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /account\nDisallow: /checkout\nDisallow: /newsletter/\n' + sitemap)
+    root = canonical_origin()
+    sitemap = f'Sitemap: {root}/sitemap.xml\n' if root else ''
+    return PlainTextResponse('User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /account\nDisallow: /checkout\nDisallow: /newsletter/\nDisallow: /guest/\nDisallow: /demo-order/\nDisallow: /success\nDisallow: /docs\nDisallow: /openapi.json\n' + sitemap)
 
 
 def public_origin(request: Request) -> str:
     """Canonical URL only when the store owner has configured an HTTPS public domain."""
-    root = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
-    return root if root.startswith('https://') and ' ' not in root else ''
+    return canonical_origin()
 
 @app.get('/sitemap.xml', include_in_schema=False)
 def sitemap_xml(request: Request):
-    """Only index published listings; never accounts, customer data, or draft offers."""
-    from xml.sax.saxutils import escape
+    """List canonical, published storefront pages only, in UTF-8 sitemap XML."""
+    from xml.etree import ElementTree as ET
+
     root = public_origin(request) or str(request.base_url).rstrip('/')
     with SessionLocal() as db:
         ids = [p['id'] for p in public_catalog(db)]
-    paths = ['/', '/information/shipping', '/information/returns', '/information/contact']
-    paths += [f'/products/{id}' for id in ids]
-    urls = ''.join('<url><loc>' + escape(root + path) + '</loc></url>' for path in paths)
-    return Response('<?xml version="1.0" encoding="UTF-8"?>\n'
-                    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>',
-                    media_type='application/xml', headers={'Cache-Control':'public, max-age=300'})
+        settings = store_settings(db)
+    paths = ['/', '/wholesale', *information_paths(settings)]
+    paths.extend(f'/products/{product_id}' for product_id in ids)
+
+    urlset = ET.Element('urlset', {'xmlns': 'http://www.sitemaps.org/schemas/sitemap/0.9'})
+    for path in dict.fromkeys(paths):
+        ET.SubElement(ET.SubElement(urlset, 'url'), 'loc').text = root + path
+    ET.indent(urlset, space='  ')
+    body = b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(urlset, encoding='utf-8') + b'\n'
+    return Response(body, media_type='application/xml; charset=utf-8',
+                    headers={'Cache-Control': 'public, max-age=300'})
+
 
 class AnalyticsInput(BaseModel):
     event: str = Field(max_length=24)
@@ -217,7 +268,8 @@ def admin_analytics(request: Request):
 def seo_images(data: dict, request: Request):
     root = public_origin(request)
     urls = [data.get('image_url','')] + list(data.get('additional_images') or [])
-    return [(root + url if url.startswith('/') else url) for url in urls if url and (url.startswith('/') or url.startswith('https://'))]
+    return list(dict.fromkeys(root + url if url.startswith('/') else url for url in urls
+        if url and ((root and url.startswith('/') and not url.startswith('//')) or url.startswith('https://'))))
 
 
 def require_admin(request: Request):
@@ -335,7 +387,7 @@ def read_email_token(token, purpose, max_age):
 def customer_cookie(response, customer):
     token = create_customer_token(customer.id, customer.session_version)
     if not token:
-        raise HTTPException(503, 'Account login is not configured. Run the local setup script.')
+        raise HTTPException(503, 'Account sign-in is temporarily unavailable.')
     response.set_cookie(CUSTOMER_COOKIE, token, max_age=CUSTOMER_MAX_AGE,
         httponly=True, secure=os.getenv('APP_ENV') in ('production','staging'), samesite='lax', path='/')
     return response
@@ -398,21 +450,21 @@ def customer_register(payload: RegisterInput, request: Request):
     if account_testing_preview() and email != preview_test_email():
         raise HTTPException(403, 'Account testing is limited to the authorized test email.')
     if not create_customer_token(1, 1):
-        raise HTTPException(503, 'Account signup is not configured. Run setup_local.py.')
+        raise HTTPException(503, 'Account registration is temporarily unavailable.')
     with SessionLocal() as db:
         user = Customer(full_name=name, email=email, password_hash=make_password_hash(payload.password))
         db.add(user)
         try:
-            db.commit()
+            db.flush()
         except IntegrityError:
             db.rollback()
             raise HTTPException(409, 'An account with that email already exists. Please sign in.')
-        db.refresh(user)
         token = issue_email_token(user, 'verify')
-        if token:
-            address = base_url(request)+'/account/verify?token='+token
-            queue_token_message(db,'verify_email',user,address,'verify:'+str(user.id)+':'+str(user.session_version))
-            db.commit()
+        if not token:
+            raise HTTPException(503, 'Account registration is temporarily unavailable.')
+        address = base_url(request)+'/account/verify?token='+token
+        queue_token_message(db,'verify_email',user,address,'verify:'+str(user.id)+':'+str(user.session_version))
+        db.commit()
     return customer_cookie(JSONResponse({'ok':True,'name':user.full_name}), user)
 
 
@@ -459,16 +511,20 @@ def customer_orders(request: Request):
 # ---- V6: order detail, private contact settings, account recovery / verification ----
 @app.get('/information/{topic}',response_class=HTMLResponse)
 def store_information(topic: str, request: Request):
-    options={'shipping':('Shipping information','shipping_policy'),
-             'returns':('Returns & refunds','return_policy'),
-             'contact':('Contact TrueMerit Cleaning Supplies','')}
-    if topic not in options:
-        raise HTTPException(404,'Page not found.')
+    page = PAGES.get(topic)
+    if page is None:
+        raise HTTPException(404, 'Page not found.')
     with SessionLocal() as db:
-        settings=store_settings(db)
-    title,key=options[topic]
-    return templates.TemplateResponse(request,'store_info.html',{
-        'topic':topic,'title':title,'body':settings.get(key,'') if key else '', 'settings':settings})
+        settings = store_settings(db)
+    root = public_origin(request)
+    response = templates.TemplateResponse(request, 'store_info.html', {
+        'topic': topic, 'title': page.title, 'body': page.body(settings),
+        'settings': settings, 'seo_description': page.description,
+        'canonical_url': root + '/information/' + topic if root else '',
+    })
+    if not page.published(settings):
+        response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 @app.get('/api/store/settings')
 def public_store_settings():
@@ -482,6 +538,8 @@ class SettingsInput(BaseModel):
     announcement: str = Field(default='', max_length=180)
     shipping_policy: str = Field(default='', max_length=2500)
     return_policy: str = Field(default='', max_length=2500)
+    privacy_policy: Optional[str] = Field(default=None, max_length=20000)
+    terms_of_service: Optional[str] = Field(default=None, max_length=20000)
     standard_shipping_cents: int = Field(ge=0, le=100000)
     express_shipping_cents: int = Field(ge=0, le=100000)
 
@@ -553,7 +611,8 @@ def save_admin_settings(payload: SettingsInput, request: Request):
     if not re.fullmatch(r'[+()0-9. -]{0,50}',payload.contact_phone):
         raise HTTPException(422, 'Enter a valid contact phone number.')
     with SessionLocal() as db:
-        data = payload.model_dump()
+        # Older admin clients omit new legal fields; do not erase saved text.
+        data = payload.model_dump(exclude_none=True)
         settings = db.get(StoreSettings,1)
         if not settings:
             settings = StoreSettings(id=1, **data)
@@ -1039,6 +1098,19 @@ def demo_discount(db: Session, subtotal: int, code: str) -> int:
         raise HTTPException(422,'This promotion code is unavailable.')
     return (subtotal*item.percent_off)//100
 
+@app.get('/api/bag/context', include_in_schema=False)
+def bag_context(request: Request):
+    customer = signed_in_customer(request)
+    with SessionLocal() as db:
+        products = public_catalog(db)
+    return JSONResponse({
+        'products': products,
+        'checkout_open': not public_storefront_preview() and (os.getenv('APP_ENV') != 'production' or production_sales_ready()),
+        'guest_checkout_enabled': guest_checkout_enabled(),
+        'signed_in': bool(customer),
+    }, headers={'Cache-Control': 'no-store, private'})
+
+
 @app.get('/api/products')
 def get_products():
     with SessionLocal() as db:
@@ -1248,7 +1320,7 @@ async def checkout(payload: CheckoutRequest, request: Request):
     if payload.promo_code.strip():
         raise HTTPException(409,'Promotions are only previewed in demo mode until Stripe is configured.')
     if not os.getenv('STRIPE_SECRET_KEY', '').startswith(('sk_test_', 'sk_live_', 'rk_test_', 'rk_live_')):
-        raise HTTPException(503, 'Stripe test or live credentials are not configured.')
+        raise HTTPException(503, 'Secure payment is temporarily unavailable.')
     shipping = shipping_price(payload.shipping_option)
     order_id = str(uuid.uuid4())
     with SessionLocal() as db:
@@ -1281,7 +1353,7 @@ async def checkout(payload: CheckoutRequest, request: Request):
             if order_db:
                 release_reservation(db, order_db, 'checkout_error')
                 db.commit()
-        raise HTTPException(503, str(e))
+        raise HTTPException(503, 'Unable to open secure payment. Review your bag and try again.') from e
     with SessionLocal() as db:
         o = db.get(Order, order_id)
         o.stripe_session_id = session_data['id']
@@ -1301,7 +1373,7 @@ async def stripe_webhook(request: Request):
     try:
         event = verify_webhook(payload, request.headers.get('stripe-signature', ''))
     except StripeError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, 'Invalid Stripe webhook.') from e
     event_id = event.get('id')
     event_type = event.get('type', '')
     session = event.get('data', {}).get('object', {})

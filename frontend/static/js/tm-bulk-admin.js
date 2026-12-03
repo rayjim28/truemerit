@@ -112,11 +112,13 @@ function renderReply(item,article){
         try{
             const response=await fetch('/api/admin/wholesale-inquiries/'+encodeURIComponent(item.id)+'/reply',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:value})});
             const data=await response.json().catch(()=>({}));
-            if(!response.ok||data.ok!==true)throw Error(typeof data.detail==='string'?data.detail:'Could not confirm the reply. Refresh before retrying if the request was interrupted.');
+            if(response.status===401)throw Error('Your admin session expired. Sign in in another tab, then refresh inquiries before retrying.');
+            if(response.status===409){ready=false;throw Error('A reply is already queued or sent. Refresh inquiries to check its status.');}
+            if(!response.ok||data.ok!==true)throw Error(response.status<500&&typeof data.detail==='string'?data.detail:'Could not confirm the reply. Refresh before retrying if the request was interrupted.');
             item.reply_status=data.status||'pending';
             const replacement=renderCard(item);article.replaceWith(replacement);updateStats();filterCards();
             report('Reply queued for '+reference(item)+'. Delivery is not yet confirmed.','success');
-        }catch(err){status.textContent=err.message;status.dataset.state='error';}
+        }catch(err){ready=false;status.textContent=err instanceof TypeError?'Connection interrupted. Refresh inquiries to confirm whether the reply was queued before retrying.':err.message;status.dataset.state='error';}
         finally{busy=false;updateControls();}
     });
 }
@@ -141,9 +143,10 @@ async function load(){
     try{
         const response=await fetch('/api/admin/wholesale-inquiries',{credentials:'same-origin'});
         const data=await response.json().catch(()=>null);
+        if(response.status===401)throw Error('Your admin session expired. Sign in again in another tab.');
         if(!response.ok||!Array.isArray(data))throw Error('Could not load inquiries.');
         records=data;ready=true;inbox.replaceChildren(...records.map(renderCard));updateStats();filterCards();report('');
-    }catch(err){ready=false;report('Unable to refresh inquiries. Try again.','error');}
+    }catch(err){ready=false;report(err.message||'Unable to refresh inquiries. Try again.','error');}
     finally{busy=false;updateControls();}
 }
 search.addEventListener('input',filterCards);filter.addEventListener('change',filterCards);

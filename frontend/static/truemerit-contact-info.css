@@ -1,0 +1,28 @@
+/* Contact information: scoped to the public support page. */
+.tm-contact-page .checkout-top .brand{flex:0 1 auto}
+.tm-contact-page .checkout-top .checkout-back{flex:0 0 auto;max-width:48%;white-space:normal;color:#082956;background:#fff;font-weight:750;line-height:1.35;text-align:center}
+.tm-contact-page .tm-info-card{box-sizing:border-box;width:calc(100% - 32px);max-width:960px;min-width:0}
+.tm-contact-page .tm-info-intro{max-width:65ch;color:#345675;font-size:1rem;line-height:1.7;margin:0 0 24px}
+.tm-contact-page .tm-contact-section{border-top:1px solid #d0e1ef;padding-top:24px;margin-top:24px;min-width:0}
+.tm-contact-page .tm-info-card .tm-contact-section h2{font-size:1.35rem;line-height:1.35;letter-spacing:-.02em;margin:0 0 14px;color:#082956}
+.tm-contact-page .tm-contact-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:0 0 12px}
+.tm-contact-page .tm-contact-options>div{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:20px;background:#eaf3fc;border:1px solid #c5daed;border-radius:12px}
+.tm-contact-page .tm-contact-options>div>span{font-size:.75rem;letter-spacing:.08em;margin:0 0 10px;color:#082956}
+.tm-contact-page .tm-contact-options p{font-size:.9rem;color:#345675;line-height:1.65;margin:0 0 12px}
+.tm-contact-page .tm-contact-options a{display:flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere;font-size:1rem;line-height:1.5;text-decoration:underline;color:#1153a2;font-weight:750}
+.tm-contact-page .tm-contact-note{font-size:.9rem;color:#345675;line-height:1.7;margin:0}
+.tm-contact-page .tm-contact-empty{background:#eaf3fc;border:1px solid #c5daed;border-left:4px solid #ff821c;padding:16px;border-radius:10px;margin-bottom:14px}
+.tm-contact-page .tm-contact-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tm-contact-page .tm-info-card .tm-contact-shortcut{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;min-height:72px;border:1px solid #adcbe4;border-radius:10px;background:#fff;padding:14px 16px;color:#082956;text-decoration:none}
+.tm-contact-page .tm-contact-shortcut strong{font-size:.95rem;line-height:1.4}
+.tm-contact-page .tm-contact-shortcut small{font-size:.85rem;color:#345675;line-height:1.5}
+.tm-contact-page .tm-contact-shortcut:hover{background:#eaf3fc;border-color:#1153a2}
+.tm-contact-page .tm-wholesale-info{margin:28px 0 0;padding:22px;background:#eaf3fc;border-left:4px solid #ff821c}
+.tm-contact-page .tm-info-card .tm-wholesale-info h2{font-size:1.2rem;line-height:1.4;margin:0 0 8px}
+.tm-contact-page .tm-wholesale-info p{font-size:.95rem;line-height:1.65;color:#345675;margin:0 0 16px}
+.tm-contact-page .tm-info-card .tm-wholesale-info .tm-info-primary-action{position:static;display:inline-flex;gap:10px;align-self:center;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;padding:11px 16px;border:1px solid #ff821c;border-radius:9px;color:#082956;background:#ff821c;text-align:center;text-decoration:none;font-size:.875rem;font-weight:750;line-height:1.4;transform:none}
+.tm-contact-page .tm-info-card .tm-wholesale-info .tm-info-primary-action>span{position:static;transform:none;display:inline-flex;align-items:center}
+.tm-contact-page .tm-info-card .tm-wholesale-info .tm-info-primary-action:hover{background:#ef7610;transform:none}
+.tm-contact-page :is(a,button):focus-visible{outline:3px solid #1153a2;outline-offset:2px}
+@media(max-width:700px){.tm-contact-page .tm-info-card{margin:20px auto 40px;padding:24px 18px}.tm-contact-page .checkout-top .tm-brand-logo{width:clamp(116px,42vw,172px);height:auto;max-height:58px}.tm-contact-page .checkout-top .checkout-back{font-size:.8rem;padding:8px 10px}}
+@media(max-width:480px){.tm-contact-page .tm-contact-shortcuts{grid-template-columns:minmax(0,1fr)}.tm-contact-page .tm-contact-options>div,.tm-contact-page .tm-wholesale-info{padding:16px}.tm-contact-page .tm-info-card .tm-wholesale-info .tm-info-primary-action{width:100%}.tm-contact-page .tm-info-card h1{font-size:clamp(28px,8vw,36px)}}

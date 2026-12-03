@@ -11,6 +11,7 @@
   let quote = null;
   let promoCode = '';
   let busy = false;
+  let uncertainCheckout = false;
   let revision = 0;
   const mode = window.ODJ_CHECKOUT_MODE;
   const needsEmailVerification = mode === 'stripe' && window.ODJ_CHECKOUT_EMAIL_VERIFIED === false;
@@ -38,6 +39,7 @@
   const catalogItem = id => catalog && catalog.find(p => p.id === id);
   const photoUrl = url => typeof url === 'string' && /^(\/static\/|\/media\/)/.test(url) ? url : '/static/images/truemerit-hero-products.svg';
   const setFeedback = (message, state = 'error') => {
+    if(uncertainCheckout && state!=='uncertain')return;
     $('checkout-feedback').textContent = message;
     $('checkout-feedback').dataset.state = state;
     $('checkout-retry').hidden = !message || state !== 'error' || !cartLines().length || needsEmailVerification || busy;
@@ -47,7 +49,7 @@
     $('shipping-methods').disabled = value;
     if ($('shipping-fields')) $('shipping-fields').disabled = value;
     if (value) $('checkout-items').querySelectorAll('button').forEach(button => { button.disabled = true; });
-    $('checkout-submit').disabled = value || !quote;
+    $('checkout-submit').disabled = value || !quote || uncertainCheckout;
     $('checkout-submit').setAttribute('aria-busy', String(value));
     $('checkout-submit').querySelector('.checkout-cta-label').textContent = value ? (mode === 'demo' ? 'Placing demo order…' : 'Opening secure checkout…') : submitLabel;
     updateProgress();
@@ -137,10 +139,16 @@
   }
 
   async function request(path, data) {
-    const response = await fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
-    const result = await response.json();
+    const payment = path === '/api/checkout' || path === '/api/checkout/demo';
+    const uncertain = () => Object.assign(new Error('We could not confirm the checkout request. Check your order history or contact support before starting another checkout.'), {uncertain:true});
+    let response;
+    try { response = await fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}); }
+    catch { throw payment ? uncertain() : Error('Connection interrupted. Your bag is still available. Try refreshing the order total.'); }
+    const result = await response.json().catch(()=>null);
     if (response.status === 401) { location.assign('/account?next=checkout'); throw Error('Sign in to continue.'); }
-    if (!response.ok) throw Error(typeof result.detail === 'string' ? result.detail : 'Unable to complete request.');
+    if(payment && (response.status>=500 || (response.ok && !result)))throw uncertain();
+    if (!response.ok) throw Error(typeof result?.detail === 'string' ? result.detail : 'Unable to complete request. Review your information and try again.');
+    if(!result || typeof result!=='object')throw Error('The store returned an unexpected response. Try refreshing the order total.');
     return result;
   }
 
@@ -153,6 +161,7 @@
   }
 
   async function refreshQuote() {
+    if(uncertainCheckout){$('checkout-submit').disabled=true;return;}
     const thisRevision = ++revision;
     quote = null;
     $('checkout-submit').disabled = true;
@@ -167,6 +176,7 @@
     try {
       const result = await request('/api/checkout/quote', {items: lines, shipping_option: selectedShipping(), promo_code: promoCode});
       if (thisRevision !== revision) return; // Ignore outdated responses from rapid + / − taps.
+      if(!['subtotal_cents','shipping_cents','total_before_tax_cents'].every(key=>Number.isSafeInteger(result[key])&&result[key]>=0))throw Error('Unable to confirm the order total. Refresh and try again.');
       quote = result;
       $('checkout-subtotal').textContent = money(result.subtotal_cents);
       $('checkout-shipping').textContent = money(result.shipping_cents);
@@ -243,7 +253,7 @@
     else $('promo-feedback').textContent='Check the code or clear it and try again.';
   });
   async function submitCheckout() {
-    if (busy || !quote || !cartLines().length) return;
+    if (busy || uncertainCheckout || !quote || !cartLines().length) return;
     if (needsEmailVerification) {
       setFeedback('Verify your account email before continuing to Stripe. Use the verification link in My Account.');
       location.assign('/account');
@@ -288,6 +298,14 @@
       // Refreshing a quote clears checkout-feedback. Restore the actual
       // payment error afterward instead of silently hiding a 403 or Stripe issue.
       const message = err instanceof Error ? err.message : 'Unable to start checkout. Please try again.';
+      if(err.uncertain){
+        // Do not automatically retry an operation whose server outcome is unknown.
+        uncertainCheckout=true;
+        quote=null;
+        $('checkout-submit').disabled=true;
+        setFeedback(message,'uncertain');
+        return;
+      }
       await refreshQuote();
       setFeedback(message);
     }

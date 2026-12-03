@@ -1,0 +1,22 @@
+/* Standalone recovery page: no scripts, dependencies or external assets. */
+*{box-sizing:border-box}
+.tm-error-body{margin:0;min-height:100vh;background:#f3f8fe;color:#082956;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.tm-error-header{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px clamp(16px,5vw,80px);border-top:4px solid #ff821c;border-bottom:1px solid #d0e1ef;background:#fff}
+.tm-error-header img{display:block;max-width:100%;height:auto;max-height:66px}
+.tm-error-header>a:first-child{min-width:0}
+.tm-error-header>a:last-child{flex:none;color:#1153a2;font-weight:700;text-decoration:none;padding:10px 12px;border:1px solid #adcbe4;border-radius:9px;min-height:44px;text-align:center}
+.tm-error-main{padding:clamp(24px,7vw,90px) 16px}
+.tm-error-card{max-width:680px;margin:auto;border:1px solid #d0e1ef;border-radius:18px;background:#fff;padding:clamp(22px,5vw,48px);box-shadow:0 16px 42px #0829560d;overflow-wrap:anywhere}
+.tm-error-kicker{font-size:.75rem;font-weight:800;letter-spacing:.09em;color:#345675}
+.tm-error-code{display:table;margin:20px 0 12px;padding:4px 12px;border-radius:6px;background:#eaf3fc;font-weight:750;font-size:.875rem}
+.tm-error-card h1{font-size:clamp(30px,5vw,48px);line-height:1.15;letter-spacing:-.04em;margin:0 0 16px}
+.tm-error-message,.tm-error-note{color:#345675;margin:0 0 16px}
+.tm-error-note{background:#eaf3fc;border-left:4px solid #ff821c;padding:14px;border-radius:6px;font-size:.9rem}
+.tm-error-reference{font-size:.85rem;color:#345675}
+.tm-error-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.tm-error-actions a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border:1px solid #adcbe4;border-radius:9px;padding:10px 16px;text-decoration:none;text-align:center;font-weight:750;color:#1153a2}
+.tm-error-actions .tm-error-primary{background:#ff821c;border-color:#ff821c;color:#082956}
+.tm-error-actions .tm-error-primary:hover{background:#ef7610}
+.tm-error-actions a:not(.tm-error-primary):hover,.tm-error-header>a:last-child:hover{background:#eaf3fc}
+a:focus-visible{outline:3px solid #1153a2;outline-offset:3px}
+@media(max-width:480px){.tm-error-header img{width:clamp(110px,44vw,172px)}.tm-error-header>a:last-child{font-size:.8rem}.tm-error-actions{flex-direction:column}.tm-error-actions a{width:100%}}
