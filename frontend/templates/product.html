@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/static/truemerit-product-overview-polish.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-related-polish.css?v=1">
 <link rel="stylesheet" href="/static/truemerit-product-footer-polish.css?v=1">
+<link rel="stylesheet" href="/static/truemerit-cart.css?v=shared-bag-1">
 </head>
 <body class="product-page-body">
 {% if public_preview %}<div class="announcement" role="status">TRUEMERIT CLEANING SUPPLIES IS OPEN FOR BROWSING — ONLINE ORDERS COMING SOON</div>{% endif %}
@@ -29,7 +30,7 @@
 <header class="site-header"><div class="container nav-wrap">
 <a class="brand" href="/" aria-label="TrueMerit Cleaning Supplies home"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a>
 <nav class="main-nav" aria-label="Main navigation"><a href="/">Home</a><button type="button" class="tm-shop-dropdown-trigger" data-tm-menu-trigger aria-expanded="false" aria-controls="tm-header-menu">Shop <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><a href="/#about">Our promise</a></nav>
-<div class="nav-actions">{% if not public_preview or account_testing %}<a class="account-nav" href="/account" aria-label="{% if customer %}My account{% else %}Sign in{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 21c0-5.5 14.4-5.5 14.4 0"/></svg><span>{% if customer %}My account{% else %}Sign in{% endif %}</span></a>{% endif %}<a class="product-bag-link" href="/?cart=1" aria-label="Open shopping bag">Bag <span id="detail-bag-count">0</span></a><button type="button" class="tm-menu-trigger" data-tm-menu-trigger aria-label="Open navigation menu" aria-expanded="false" aria-controls="tm-header-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div class="nav-actions">{% if not public_preview or account_testing %}<a class="account-nav" href="/account" aria-label="{% if customer %}My account{% else %}Sign in{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 21c0-5.5 14.4-5.5 14.4 0"/></svg><span>{% if customer %}My account{% else %}Sign in{% endif %}</span></a>{% endif %}<a class="product-bag-link" href="/?cart=1" data-open-bag aria-controls="cart-drawer" aria-expanded="false" aria-label="Open shopping bag">Bag <span id="detail-bag-count">0</span></a><button type="button" class="tm-menu-trigger" data-tm-menu-trigger aria-label="Open navigation menu" aria-expanded="false" aria-controls="tm-header-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 </div>{% include "_header_shop_dropdown.html" %}
 </header>
 <main>
@@ -109,8 +110,9 @@
   <div class="tm-product-footer-bottom"><p>© {{ now_year or '2026' }} TrueMerit Cleaning Supplies. Operated by ODJ Group LLC.</p><p>Checkout powered by Stripe.</p></div>
  </div>
 </footer>
+{% include "_shopping_bag.html" %}
 <script>window.ODJ_DETAIL_PRODUCT = {{ product | tojson }};</script>
-<script src="/static/js/analytics.js?v=7-4" defer></script><script src="/static/js/product.js?v=detail-heart-3" defer></script>
+<script src="/static/js/analytics.js?v=7-4" defer></script><script src="/static/js/shared-bag.js?v=1" defer></script><script src="/static/js/product.js?v=shared-bag-1" defer></script>
 <script src="/static/js/truemerit-suggested-products.js?v=2" defer></script>
 <script src="/static/js/tm-bulk-form.js?v=1" defer></script>
 <script src="/static/js/truemerit-header-dropdown.js?v=1" defer></script>
