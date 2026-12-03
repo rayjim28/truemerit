@@ -115,7 +115,11 @@
       $('v74-popular-products').innerHTML=list(data.popular_products,'popular');
       $('v74-paid-products').innerHTML=list(data.paid_product_sales,'paid');
       $('v74-analytics-note').textContent=data.note + ' Newsletter total covers all time; other metrics cover the last 30 days. Ad attribution is not connected.';
-    }catch(err){stats.textContent=err.message;}
+    }catch(err){
+      stats.textContent=err.message;
+      for(const id of ['v74-daily-chart','v74-popular-products','v74-paid-products'])$(id).replaceChildren();
+      $('v74-analytics-note').textContent='Current analytics could not be loaded. Refresh to try again.';
+    }
   }
   $('refresh-analytics').addEventListener('click',loadAnalytics);
   let retentionBusy=false;
@@ -345,9 +349,8 @@
     const form=new FormData();form.append('file',file);
     bundleBusy=true;bundleControls();bundleStatus('Uploading photo…');
     try{
-      const response=await fetch('/api/admin/upload-image',{method:'POST',body:form,credentials:'same-origin'});
-      const data=await response.json();
-      if(!response.ok||typeof data.url!=='string'||!data.url)throw Error(typeof data.detail==='string'?data.detail:'Photo upload failed.');
+      const data=await api('/api/admin/upload-image',{method:'POST',body:form,headers:{}});
+      if(typeof data.url!=='string'||!data.url)throw Error('Photo upload could not be confirmed.');
       bundleForm.elements.image_url.value=data.url;
       bundleStatus('Photo uploaded. Save the bundle to use it.','success');
     }catch(err){bundleStatus(err.message,'error');}
@@ -681,9 +684,8 @@
         if(photo.file){
           editorStatus('Uploading photo '+(i+1)+' of '+photos.length+'…','loading');
           const fd=new FormData();fd.append('file',photo.file);
-          const r=await fetch('/api/admin/upload-image',{method:'POST',body:fd,credentials:'same-origin'});
-          const data=await r.json();
-          if(!r.ok||typeof data.url!=='string'||!data.url)throw new Error(typeof data.detail==='string'?data.detail:'Photo upload failed.');
+          const data=await api('/api/admin/upload-image',{method:'POST',body:fd,headers:{}});
+          if(typeof data.url!=='string'||!data.url)throw new Error('Photo upload could not be confirmed.');
           releasePhoto(photo);photo.url=data.url;delete photo.file;delete photo.preview;
         }
         urls.push(photo.url);
