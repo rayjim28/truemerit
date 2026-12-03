@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Account | TrueMerit Cleaning Supplies</title><meta name="description" content="Sign in, create an account or view your TrueMerit orders.">
-<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-verify-1">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}</head>
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=7-3"><link rel="stylesheet" href="/static/truemerit-theme.css?v=account-verify-1">{% if customer %}<link rel="stylesheet" href="/static/truemerit-account-dashboard.css?v=orange-unified-2"><link rel="stylesheet" href="/static/truemerit-account-overview.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-security.css?v=2"><link rel="stylesheet" href="/static/truemerit-account-preferences.css?v=1"><link rel="stylesheet" href="/static/truemerit-account-favorites.css?v=1">{% endif %}<link rel="stylesheet" href="/static/truemerit-cart.css?v=shared-bag-1"></head>
 <body class="account-body{% if customer %} tm-account-signed-in{% endif %}">
 {% if account_testing %}<div class="announcement" role="status">TrueMerit ACCOUNT TESTING — Online orders are coming soon. Only the authorized tester can register.</div>{% endif %}
 <header class="account-header"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a class="account-back" href="/">{% if customer %}Back to shop{% else %}Back to shop{% endif %}</a></header>
@@ -126,6 +126,7 @@
 <div class="account-feedback" id="account-feedback" role="status" aria-live="polite" aria-atomic="true"></div><p class="account-security">Need help accessing your account? <a href="/information/contact">Contact TrueMerit</a>. {% if account_testing %}Customer account testing only; online purchases are not available yet.{% endif %}</p>
 </section><aside class="account-brand-panel"><div class="account-art"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Essentials"></div><div class="account-brand-caption"><span>TRUEMERIT CLEANING SUPPLIES</span><h2>Products you<br>can trust.</h2><p>ESSENTIALS FOR LIFE'S EVERYDAY MOMENTS</p></div></aside></main>
 {% endif %}
-<script src="/static/js/account.js?v=account-verify-1" defer></script>
+{% include "_shopping_bag.html" %}
+<script src="/static/js/shared-bag.js?v=1" defer></script><script src="/static/js/account.js?v=shared-bag-1" defer></script>
 {% if customer %}<script src="/static/js/account-security.js?v=2" defer></script><script src="/static/js/account-preferences.js?v=1" defer></script><script src="/static/js/account-favorites.js?v=1" defer></script>{% endif %}
 </body></html>
