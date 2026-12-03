@@ -44,7 +44,7 @@ def test_main_shopping_routes_have_accessible_vector_icons():
 
 def test_dynamic_cart_admin_wholesale_icons_are_html_not_raw_text():
     for script in (
-        'store.js', 'admin.js',
+        'shared-bag.js', 'admin.js',
         'tm-bulk-admin.js', 'tm-bulk-form.js'
     ):
         assert 'class="tm-arrow-icon"' in (SCRIPTS / script).read_text(), script
@@ -68,9 +68,12 @@ def test_svg_icon_dimensions_and_interactions_are_preserved():
     assert 'height: 1em;' in css
 
     home = (TEMPLATES / 'index.html').read_text()
-    store = (SCRIPTS / 'store.js').read_text()
-    assert 'class="checkout-arrow"' in home
+    bag = (TEMPLATES / '_shopping_bag.html').read_text()
+    store = (SCRIPTS / 'shared-bag.js').read_text()
+    assert '{% include "_shopping_bag.html" %}' in home
+    assert '/static/js/shared-bag.js?v=' in home
+    assert 'class="checkout-arrow"' in bag
     assert 'class="checkout-arrow"' in store
-    assert 'id="cart-drawer"' in home
+    assert 'id="cart-drawer"' in bag
     assert 'class="v71-view-all"' in home
     assert 'tm-routine-diagonal-arrow' in home
