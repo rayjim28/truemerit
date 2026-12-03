@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}} | TrueMerit Cleaning Supplies</title>
-<meta name="description" content="TrueMerit Cleaning Supplies: retail and wholesale cleaning essentials, customer support, shipping and returns information.">
+<meta name="description" content="{{ seo_description or title ~ ' | TrueMerit Cleaning Supplies' }}">
+<meta property="og:type" content="website"><meta property="og:title" content="{{ title }} | TrueMerit Cleaning Supplies">
+<meta property="og:description" content="{{ seo_description or title }}">
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4">
 <link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">
 {% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% elif topic == 'returns' %}<link rel="stylesheet" href="/static/truemerit-returns-info.css?v=1">{% elif topic == 'contact' %}<link rel="stylesheet" href="/static/truemerit-contact-info.css?v=1">{% endif %}
-{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}"><meta property="og:url" content="{{ canonical_url }}">{% endif %}
 {% if topic in ('privacy', 'terms') %}<link rel="stylesheet" href="/static/truemerit-legal-info.css?v=1">{% endif %}
 </head>
 <body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% elif topic == 'returns' %} tm-returns-page{% elif topic == 'contact' %} tm-contact-page{% elif topic in ('privacy', 'terms') %} tm-legal-page{% endif %}">
