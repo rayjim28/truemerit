@@ -8,8 +8,10 @@
 <link rel="stylesheet" href="/static/style.css?v=7-4">
 <link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">
 {% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% elif topic == 'returns' %}<link rel="stylesheet" href="/static/truemerit-returns-info.css?v=1">{% elif topic == 'contact' %}<link rel="stylesheet" href="/static/truemerit-contact-info.css?v=1">{% endif %}
+{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+{% if topic in ('privacy', 'terms') %}<link rel="stylesheet" href="/static/truemerit-legal-info.css?v=1">{% endif %}
 </head>
-<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% elif topic == 'returns' %} tm-returns-page{% elif topic == 'contact' %} tm-contact-page{% endif %}">
+<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% elif topic == 'returns' %} tm-returns-page{% elif topic == 'contact' %} tm-contact-page{% elif topic in ('privacy', 'terms') %} tm-legal-page{% endif %}">
 <header class="checkout-top"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a href="/" class="checkout-back">← Return to shop</a></header>
 <main class="v6-policy-page tm-info-card">
   <span class="section-kicker">TRUEMERIT CLEANING SUPPLIES / INFORMATION</span>
@@ -105,6 +107,20 @@
     <span>BUSINESS &amp; BULK ORDERS</span><h2 id="contact-wholesale-title">Need supplies in bulk?</h2><p>Choose an eligible product and tell us how much you need. TrueMerit will review availability and follow up with pricing. No purchase required.</p>
     <a href="/wholesale" class="tm-info-primary-action">Request Bulk Pricing <span aria-hidden="true"><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></a>
   </section>
+  {% elif topic in ('privacy', 'terms') %}
+  <p class="tm-legal-intro">{% if topic == 'privacy' %}Information about how the store handles personal information.{% else %}Information about the terms that apply to using the store and placing orders.{% endif %}</p>
+  {% if body | trim %}
+  <section class="tm-legal-copy" aria-label="{{ title }}">
+    {% for paragraph in body.replace('\r\n', '\n').split('\n\n') %}{% if paragraph | trim %}<p>{{ paragraph | trim }}</p>{% endif %}{% endfor %}
+  </section>
+  {% else %}
+  <section class="tm-legal-empty"><h2>Policy not available</h2><p>This document is not currently published. Contact customer support for information before sharing personal information or placing an order.</p></section>
+  {% endif %}
+  <nav class="tm-legal-links" aria-label="Related information">
+    <a href="/information/contact">Customer support</a>
+    {% if topic == 'privacy' %}<a href="/information/terms">Terms of service</a>{% else %}<a href="/information/privacy">Privacy policy</a>{% endif %}
+    <a href="/information/shipping">Shipping</a><a href="/information/returns">Returns &amp; refunds</a>
+  </nav>
   {% else %}
   {% if body %}
   <div class="tm-policy-prose">
@@ -113,7 +129,7 @@
   {% else %}<p class="v6-policy-text">Details will be available before the store starts accepting live purchases.</p>{% endif %}
   <p class="tm-policy-contact">Need help understanding this policy? <a href="/information/contact">Contact TrueMerit customer support</a>.</p>
   {% endif %}
-  {% if topic not in ('shipping', 'returns', 'contact') %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
+  {% if topic not in ('shipping', 'returns', 'contact', 'privacy', 'terms') %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
 </main>
 </body>
 </html>
