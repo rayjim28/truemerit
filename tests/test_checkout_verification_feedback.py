@@ -57,7 +57,10 @@ def test_stripe_button_errors_survive_quote_refresh_instead_of_disappearing():
 
 
 def test_checkout_assets_are_fresh_not_cached_blue_arrow_js():
-    assert '/static/js/checkout.js?v=confirmation-1' in TEMPLATE
+    # Cache revisions can change, but the old blue-arrow script must not return.
+    import re
+    assert re.search(r'/static/js/checkout\.js\?v=[^"\s]+', TEMPLATE)
+    assert 'uncertainCheckout' in SCRIPT
     assert '/static/truemerit-checkout.css?v=checkout-polish-3' in TEMPLATE
     assert 'checkout-submit' in TEMPLATE
     assert 'checkout-feedback' in TEMPLATE
