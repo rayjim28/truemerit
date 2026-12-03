@@ -38,7 +38,8 @@ def is_admin(request: Request) -> bool:
     if not s or not token:
         return False
     try:
-        return s.loads(token, max_age=MAX_AGE).get('role') == 'admin'
+        data = s.loads(token, max_age=MAX_AGE)
+        return isinstance(data, dict) and data.get('role') == 'admin'
     except (BadSignature, SignatureExpired):
         return False
 
@@ -46,11 +47,19 @@ def origin_allowed(request: Request) -> bool:
     """Reject cross-origin browser requests for admin mutations."""
     origin = request.headers.get('origin')
     if not origin:
-        # Browsers normally send Origin on JSON POSTs. Allow no-origin for server-to-server.
+        # Reject browser cross-site mutations even when Origin is absent.
+        # Non-browser clients without Fetch Metadata remain supported.
+        if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            return request.headers.get('sec-fetch-site', '').lower() not in ('cross-site', 'same-site')
         return True
     from urllib.parse import urlparse
-    source, dest = urlparse(origin), urlparse(os.getenv('PUBLIC_BASE_URL') or str(request.base_url))
-    return (source.scheme, source.netloc) == (dest.scheme, dest.netloc)
+    try:
+        source, dest = urlparse(origin), urlparse(os.getenv('PUBLIC_BASE_URL') or str(request.base_url))
+        return (source.scheme in ('http', 'https') and not source.path and not source.params
+                and not source.query and not source.fragment and not source.username and not source.password
+                and (source.scheme, source.netloc) == (dest.scheme, dest.netloc))
+    except ValueError:
+        return False
 
 # Independent customer sessions, never treated as admin credentials.
 CUSTOMER_COOKIE = 'odj_customer'
