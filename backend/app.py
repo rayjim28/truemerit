@@ -113,7 +113,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from middleware.error_pages import browser_page, error_response, unexpected_response
-from backend.seo import canonical_origin, private_path, information_description
+from backend.seo import canonical_origin, private_path
+from backend.information import PAGES, information_paths
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -219,9 +220,7 @@ def sitemap_xml(request: Request):
     with SessionLocal() as db:
         ids = [p['id'] for p in public_catalog(db)]
         settings = store_settings(db)
-    paths = ['/', '/wholesale', '/information/shipping', '/information/returns', '/information/contact']
-    paths.extend('/information/' + topic for topic, key in (('privacy', 'privacy_policy'), ('terms', 'terms_of_service'))
-                 if (settings.get(key) or '').strip())
+    paths = ['/', '/wholesale', *information_paths(settings)]
     paths.extend(f'/products/{product_id}' for product_id in ids)
 
     urlset = ET.Element('urlset', {'xmlns': 'http://www.sitemaps.org/schemas/sitemap/0.9'})
@@ -512,21 +511,18 @@ def customer_orders(request: Request):
 # ---- V6: order detail, private contact settings, account recovery / verification ----
 @app.get('/information/{topic}',response_class=HTMLResponse)
 def store_information(topic: str, request: Request):
-    options={'shipping':('Shipping information','shipping_policy'),
-             'returns':('Returns & refunds','return_policy'),
-             'contact':('Contact TrueMerit Cleaning Supplies',''),
-             'privacy':('Privacy policy','privacy_policy'),
-             'terms':('Terms of service','terms_of_service')}
-    if topic not in options:
-        raise HTTPException(404,'Page not found.')
+    page = PAGES.get(topic)
+    if page is None:
+        raise HTTPException(404, 'Page not found.')
     with SessionLocal() as db:
-        settings=store_settings(db)
-    title,key=options[topic]
-    body = (settings.get(key) or '') if key else ''
-    response = templates.TemplateResponse(request,'store_info.html',{
-        'topic':topic,'title':title,'body':body,'settings':settings,
-        'legal_published':bool(body.strip()), 'seo_description':information_description(topic), 'canonical_url':public_origin(request) + '/information/' + topic if public_origin(request) else ''})
-    if topic in ('privacy', 'terms') and not body.strip():
+        settings = store_settings(db)
+    root = public_origin(request)
+    response = templates.TemplateResponse(request, 'store_info.html', {
+        'topic': topic, 'title': page.title, 'body': page.body(settings),
+        'settings': settings, 'seo_description': page.description,
+        'canonical_url': root + '/information/' + topic if root else '',
+    })
+    if not page.published(settings):
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     return response
 
