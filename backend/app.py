@@ -170,14 +170,25 @@ async def protect_private_pages(request: Request, call_next):
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     if response.status_code >= 400:
         response.headers['Cache-Control'] = 'no-store, private'
-    elif path.startswith('/static/') or path.startswith('/media/'):
-        response.headers['Cache-Control'] = 'public, max-age=3600'
+    elif path.startswith(('/static/', '/media/')):
+        # Private staging must never be cached by a shared proxy.
+        if os.getenv('APP_ENV', '').lower() == 'staging' and not public_storefront_preview():
+            response.headers['Cache-Control'] = 'no-store, private'
+        elif re.fullmatch(r'/media/[0-9a-f]{32}\.webp', path):
+            # Uploads receive unique names; a replacement has a new URL.
+            response.headers['Cache-Control'] = 'public, max-age=86400'
+        else:
+            response.headers['Cache-Control'] = 'public, max-age=3600'
     if os.getenv('APP_ENV') in ('production','staging'):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
     if path == '/admin' or path.startswith('/api/admin/'):
         response.headers['Cache-Control'] = 'no-store, private'
         response.headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
     elif path.startswith('/newsletter/') or path in ('/account', '/checkout', '/success') or path.startswith(('/account/', '/api/store/')) or path.startswith(('/api/account/','/api/checkout/','/demo-order/','/guest/','/api/guest/')):
+        response.headers['Cache-Control'] = 'no-store, private'
+    # Customer-specific storefront HTML must not be shared or reused with
+    # stale account state. Catalog prices and stock remain server-authoritative.
+    if path == '/' or path.startswith('/products/'):
         response.headers['Cache-Control'] = 'no-store, private'
     return response
 
