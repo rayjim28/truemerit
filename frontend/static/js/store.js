@@ -1,16 +1,21 @@
 (() => {
   'use strict';
   const products = Array.isArray(window.ODJ_PRODUCTS) ? window.ODJ_PRODUCTS : [];
-  const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents / 100);
+  const currencyFormatter = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  const money = cents => currencyFormatter.format(cents / 100);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const byId = id => document.getElementById(id);
-  const productById = id => products.find(p => p.id === Number(id));
+  const productsById = new Map(products.map(p=>[p.id,p]));
+  const productById = id => productsById.get(Number(id));
   const key = 'odj-cart-v1';
   let cart = {};
   try { cart = JSON.parse(localStorage.getItem(key)) || {}; } catch { cart = {}; }
   if(typeof cart !== 'object' || Array.isArray(cart)) cart = {};
   let category = 'all';
   let searchTerm = '';
+  const searchableText = new Map(products.map(p=>[p.id,[p.name,p.category,p.description].map(v=>String(v||'')).join(' ').toLocaleLowerCase()]));
+  let gridTimer;
+  let renderedGridKey = null;
   let curatedIds = null;
   let toastTimeout;
   let cartReturnFocus;
@@ -109,15 +114,21 @@
     return `<article class="product-card" data-product-id="${p.id}"><div class="product-image"><a class="product-image-link" href="/products/${p.id}" aria-label="View details for ${esc(p.name)}"><img src="${esc(p.image_url||'/static/images/default.svg')}" alt="${esc(p.name)}" loading="lazy" decoding="async"><span class="product-badge">${esc(p.badge||(p.featured?'FEATURED ITEM':'EVERYDAY ESSENTIAL'))}</span></a><button type="button" class="product-quick-add tm-favorite-heart" data-favorite="${p.id}" aria-label="Save ${esc(p.name)} to favorites" aria-pressed="false" title="Save to favorites"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 4.8a5.6 5.6 0 0 0-7.9 0L12 5.7l-.9-.9a5.6 5.6 0 0 0-7.9 7.9L12 21l8.8-8.3a5.6 5.6 0 0 0 0-7.9Z"/></svg></button></div><div class="product-info"><span class="product-category">${esc(p.category)}</span><div class="product-name-row"><h3><a class="product-title-link" href="/products/${p.id}">${esc(p.name)}</a></h3><strong>${money(p.price_cents)}</strong></div><p>${esc(p.description)}</p>${p.is_bundle&&p.save_cents>0?`<div class="v72-card-save">Bundle savings ${money(p.save_cents)} vs individual items</div>`:''}<div class="product-card-actions"><a class="product-view-link" href="/products/${p.id}">View details</a><button class="add-button" data-add="${p.id}" ${sold?'disabled':''} aria-label="${sold?'Sold out: ':'Add to bag: '}${esc(p.name)}">${sold?'Sold out':'Add to bag'}</button></div></div></article>`;
   }
   function renderProducts(){
-    let list=products.filter(p=>(!curatedIds || curatedIds.has(p.id)) && (category==='all'||p.category===category)&&searchTerm.split(/\s+/).every(word=>(p.name+' '+p.description+' '+p.category).toLocaleLowerCase().includes(word)));
+    clearTimeout(gridTimer);
+    const words=searchTerm.split(/\s+/).filter(Boolean);
+    let list=products.filter(p=>(!curatedIds || curatedIds.has(p.id)) && (category==='all'||p.category===category)&&words.every(word=>searchableText.get(p.id).includes(word)));
     const sort=byId('sort-select').value;
     if(sort==='low')list.sort((a,b)=>a.price_cents-b.price_cents);
     if(sort==='high')list.sort((a,b)=>b.price_cents-a.price_cents);
     if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
     if(sort==='featured')list.sort((a,b)=>Number(b.featured)-Number(a.featured));
     byId('product-results').textContent=`${list.length} product${list.length===1?'':'s'}`;
-    byId('product-grid').innerHTML=list.map(productCard).join('');
-    paintFavoriteButtons();
+    const gridKey=list.map(p=>p.id).join(',');
+    if(gridKey!==renderedGridKey){
+      byId('product-grid').innerHTML=list.map(productCard).join('');
+      renderedGridKey=gridKey;
+      paintFavoriteButtons();
+    }
     byId('no-results').hidden=!!list.length;
   }
   // Favorites are attached to the customer's account, not to this browser.
@@ -237,7 +248,7 @@
   const searchPanel = byId('search-suggestions');
   const suggestionList = byId('search-suggestions-list');
   const searchTrigger = byId('search-trigger');
-  const searchIndex = products.map(p => ({product:p, name:String(p.name||'').toLocaleLowerCase(), text:[p.name,p.category,p.description].map(v=>String(v||'')).join(' ').toLocaleLowerCase()}));
+  const searchIndex = products.map(p => ({product:p, name:String(p.name||'').toLocaleLowerCase(), text:searchableText.get(p.id)}));
   const popularSuggestions = [...products].sort((a,b)=>Number(b.featured)-Number(a.featured)).slice(0,4);
   let suggestions = [];
   let lastSuggestionQuery = null;
@@ -313,8 +324,10 @@
     searchTerm=searchInput.value.trim().toLocaleLowerCase();
     category='all';
     markCategoryButtons();
-    renderProducts();
     renderSuggestions();
+    // Keep suggestions immediate; coalesce expensive catalog redraws while typing.
+    clearTimeout(gridTimer);
+    gridTimer=setTimeout(renderProducts,120);
   });
   searchInput.addEventListener('keydown', event => {
     if(event.key==='Escape'){
