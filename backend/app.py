@@ -175,7 +175,10 @@ def sitemap_xml(request: Request):
     root = public_origin(request) or str(request.base_url).rstrip('/')
     with SessionLocal() as db:
         ids = [p['id'] for p in public_catalog(db)]
+        settings = store_settings(db)
     paths = ['/', '/wholesale', '/information/shipping', '/information/returns', '/information/contact']
+    paths.extend('/information/' + topic for topic, key in (('privacy', 'privacy_policy'), ('terms', 'terms_of_service'))
+                 if (settings.get(key) or '').strip())
     paths.extend(f'/products/{product_id}' for product_id in ids)
 
     urlset = ET.Element('urlset', {'xmlns': 'http://www.sitemaps.org/schemas/sitemap/0.9'})
@@ -467,14 +470,21 @@ def customer_orders(request: Request):
 def store_information(topic: str, request: Request):
     options={'shipping':('Shipping information','shipping_policy'),
              'returns':('Returns & refunds','return_policy'),
-             'contact':('Contact TrueMerit Cleaning Supplies','')}
+             'contact':('Contact TrueMerit Cleaning Supplies',''),
+             'privacy':('Privacy policy','privacy_policy'),
+             'terms':('Terms of service','terms_of_service')}
     if topic not in options:
         raise HTTPException(404,'Page not found.')
     with SessionLocal() as db:
         settings=store_settings(db)
     title,key=options[topic]
-    return templates.TemplateResponse(request,'store_info.html',{
-        'topic':topic,'title':title,'body':settings.get(key,'') if key else '', 'settings':settings})
+    body = (settings.get(key) or '') if key else ''
+    response = templates.TemplateResponse(request,'store_info.html',{
+        'topic':topic,'title':title,'body':body,'settings':settings,
+        'legal_published':bool(body.strip()), 'canonical_url':public_origin(request) + '/information/' + topic if public_origin(request) else ''})
+    if topic in ('privacy', 'terms') and not body.strip():
+        response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 @app.get('/api/store/settings')
 def public_store_settings():
@@ -488,6 +498,8 @@ class SettingsInput(BaseModel):
     announcement: str = Field(default='', max_length=180)
     shipping_policy: str = Field(default='', max_length=2500)
     return_policy: str = Field(default='', max_length=2500)
+    privacy_policy: Optional[str] = Field(default=None, max_length=20000)
+    terms_of_service: Optional[str] = Field(default=None, max_length=20000)
     standard_shipping_cents: int = Field(ge=0, le=100000)
     express_shipping_cents: int = Field(ge=0, le=100000)
 
@@ -559,7 +571,8 @@ def save_admin_settings(payload: SettingsInput, request: Request):
     if not re.fullmatch(r'[+()0-9. -]{0,50}',payload.contact_phone):
         raise HTTPException(422, 'Enter a valid contact phone number.')
     with SessionLocal() as db:
-        data = payload.model_dump()
+        # Older admin clients omit new legal fields; do not erase saved text.
+        data = payload.model_dump(exclude_none=True)
         settings = db.get(StoreSettings,1)
         if not settings:
             settings = StoreSettings(id=1, **data)
