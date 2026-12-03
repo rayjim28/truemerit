@@ -25,3 +25,15 @@ The project root contains the small `main.py` compatibility entry point for `uvi
 For changes to product pages, checkout UI, or admin layout, start in `frontend/`. Add payment, notification, reporting, and launch requirements in `middleware/`. Put API routes, authentication checks, storage, database models, and catalog business rules under `backend/`. Keep maintenance scripts and isolated tests in `scripts/` and `tests/`.
 
 Keep guest payments inactive until test-mode Stripe payment/webhook delivery and outgoing email are verified. The flag is `GUEST_CHECKOUT_ENABLED` (default `false`). Run the full GitHub CI suite before merging. Moving source files must not change the persisted database, product image paths, customer URLs, Stripe webhook endpoint, or Render's entry point. Public sales are still subject to owner approval and live-provider verification.
+
+## Shared components and public information
+
+- `frontend/templates/_shopping_bag.html` and `frontend/static/js/shared-bag.js` own the reusable bag drawer. Page-specific scripts delegate to it. Keep the `odj-cart-v1` storage key for existing customer bags. Checkout retains its own order review and server-authoritative quote flow.
+- `backend/information.py` owns the information-page titles, metadata, settings keys and publication rules. Both the sitemap and public route use this registry. `backend/seo.py` owns canonical origin and private-route indexing rules.
+- `middleware/error_pages.py` owns safe browser error presentation and unexpected-failure responses. API errors remain machine-readable.
+
+Keep compatibility imports and persisted identifiers until a separately tested migration is approved. Avoid removing older stylesheets just because their names are legacy: check template references, cascade behavior and browser tests first.
+
+## Release verification
+
+Run the isolated regression modules and the full CI suite before merging. Source checks are useful for catching missing assets or script ordering, but do not establish browser behavior, live Stripe/SMTP availability, or Google indexing. See [error-handling release checklist](FINAL_ERROR_HANDLING_REVIEW.md).
