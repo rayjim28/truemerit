@@ -236,21 +236,21 @@
   const searchShell = byId('header-search');
   const searchPanel = byId('search-suggestions');
   const suggestionList = byId('search-suggestions-list');
+  const searchTrigger = byId('search-trigger');
+  const searchIndex = products.map(p => ({product:p, name:String(p.name||'').toLocaleLowerCase(), text:[p.name,p.category,p.description].map(v=>String(v||'')).join(' ').toLocaleLowerCase()}));
+  const popularSuggestions = [...products].sort((a,b)=>Number(b.featured)-Number(a.featured)).slice(0,4);
   let suggestions = [];
+  let lastSuggestionQuery = null;
   let selectedSuggestion = -1;
   let searchOpen = false;
   function matchingProducts(value){
     const q = value.trim().toLocaleLowerCase();
-    if (!q) return [...products].sort((a,b)=> Number(b.featured)-Number(a.featured)).slice(0,4);
+    if (!q) return popularSuggestions;
     const words = q.split(/\s+/).filter(Boolean);
-    return products.filter(p=> {
-      const haystack = `${p.name} ${p.category} ${p.description || ''}`.toLocaleLowerCase();
-      return words.every(word=>haystack.includes(word));
-    }).sort((a,b)=> {
-      const aName=a.name.toLocaleLowerCase(), bName=b.name.toLocaleLowerCase();
-      const score=name=>name===q?0:name.startsWith(q)?1:name.includes(q)?2:3;
-      return score(aName)-score(bName) || Number(b.featured)-Number(a.featured) || aName.localeCompare(bName);
-    }).slice(0,6);
+    const score = name=>name===q?0:name.startsWith(q)?1:name.includes(q)?2:3;
+    return searchIndex.filter(item=>words.every(word=>item.text.includes(word)))
+      .sort((a,b)=>score(a.name)-score(b.name)||Number(b.product.featured)-Number(a.product.featured)||a.name.localeCompare(b.name))
+      .slice(0,6).map(item=>item.product);
   }
   function setSearchActive(index){
     selectedSuggestion=index;
@@ -258,7 +258,11 @@
       row.classList.toggle('selected',i===index);
       row.setAttribute('aria-selected',i===index?'true':'false');
     });
-    if(index>=0) searchInput.setAttribute('aria-activedescendant',`suggestion-${index}`);
+    if(index>=0) {
+      searchInput.setAttribute('aria-activedescendant',`suggestion-${index}`);
+      const row=byId(`suggestion-${index}`);
+      if(row) row.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
     else searchInput.removeAttribute('aria-activedescendant');
   }
   function hideSuggestions(){
@@ -267,16 +271,26 @@
     searchInput.setAttribute('aria-expanded','false');
     setSearchActive(-1);
   }
+  function closeSearch(restoreFocus=false){
+    hideSuggestions();
+    searchShell.classList.remove('open');
+    searchTrigger.setAttribute('aria-expanded','false');
+    if(restoreFocus) searchTrigger.focus({preventScroll:true});
+  }
   function renderSuggestions(){
-    suggestions=matchingProducts(searchInput.value);
     const q=searchInput.value.trim();
+    const normalized=q.toLocaleLowerCase();
+    if(normalized!==lastSuggestionQuery){
+    lastSuggestionQuery=normalized;
+    suggestions=matchingProducts(q);
     byId('suggestion-heading').textContent=q?'MATCHING ESSENTIALS':'POPULAR ESSENTIALS';
-    suggestionList.innerHTML=suggestions.length?suggestions.map((p,i)=>`<a id="suggestion-${i}" role="option" aria-selected="false" class="suggestion-row" href="/products/${p.id}">
-      <img src="${esc(p.image_url && /^(\/static\/|\/media\/|https:\/\/)/.test(p.image_url)?p.image_url:'/static/images/default.svg')}" alt="" loading="lazy">
+    suggestionList.innerHTML=suggestions.length?suggestions.map((p,i)=>`<a id="suggestion-${i}" role="option" tabindex="-1" aria-selected="false" class="suggestion-row" href="/products/${p.id}">
+      <img src="${esc(p.image_url && /^(\/static\/|\/media\/|https:\/\/)/.test(p.image_url)?p.image_url:'/static/images/default.svg')}" alt="" width="52" height="54" loading="lazy" decoding="async">
       <span class="suggestion-copy"><strong>${esc(p.name)}</strong><small>${esc(p.category)}${p.stock<=0?' · Sold out':''}</small></span>
       <span class="suggestion-price">${money(p.price_cents)}</span>
     </a>`).join(''):'<div class="suggestion-empty">No matching products. Try a different search.</div>';
-    byId('suggestion-view-all').hidden=!q;
+    byId('suggestion-view-all').hidden=!q||!suggestions.length;
+    }
     searchOpen=true;
     searchPanel.hidden=false;
     searchInput.setAttribute('aria-expanded','true');
@@ -288,14 +302,12 @@
     category='all';
     markCategoryButtons();
     renderProducts();
-    hideSuggestions();
-    if(window.matchMedia('(max-width:750px)').matches){
-      searchShell.classList.remove('open');
-      byId('search-trigger').setAttribute('aria-expanded','false');
-    }
-    byId('shop').scrollIntoView({behavior:'smooth'});
+    closeSearch();
+    byId('shop-title').focus({preventScroll:true});
+    byId('shop').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   }
   searchInput.addEventListener('focus', renderSuggestions);
+  searchInput.addEventListener('click',()=>{if(!searchOpen)renderSuggestions();});
   searchInput.addEventListener('input', () => {
     resetCurated();
     searchTerm=searchInput.value.trim().toLocaleLowerCase();
@@ -306,28 +318,48 @@
   });
   searchInput.addEventListener('keydown', event => {
     if(event.key==='Escape'){
-      hideSuggestions();
-      searchInput.blur();
-      if(window.matchMedia('(max-width:750px)').matches){searchShell.classList.remove('open');byId('search-trigger').setAttribute('aria-expanded','false');}
+      closeSearch(true);
       event.preventDefault();
     } else if(event.key==='ArrowDown' || event.key==='ArrowUp'){
       if(!searchOpen) renderSuggestions();
-      if(suggestions.length) setSearchActive((selectedSuggestion+(event.key==='ArrowDown'?1:-1)+suggestions.length)%suggestions.length);
+      if(suggestions.length) {
+        const step=event.key==='ArrowDown'?1:-1;
+        const next=selectedSuggestion<0?(step===1?0:suggestions.length-1):(selectedSuggestion+step+suggestions.length)%suggestions.length;
+        setSearchActive(next);
+      }
       event.preventDefault();
     } else if(event.key==='Enter'){
       event.preventDefault();
-      if(selectedSuggestion>=0 && suggestions[selectedSuggestion]) window.location.assign(`/products/${suggestions[selectedSuggestion].id}`);
+      if(selectedSuggestion>=0 && suggestions[selectedSuggestion]) {
+        const id=suggestions[selectedSuggestion].id;
+        closeSearch();
+        window.location.assign(`/products/${id}`);
+      }
       else applySearch();
     }
   });
-  byId('search-trigger').addEventListener('click',()=> {
-    const isOpen=searchShell.classList.toggle('open');
-    byId('search-trigger').setAttribute('aria-expanded',isOpen?'true':'false');
-    if(isOpen){searchInput.focus();renderSuggestions();} else hideSuggestions();
+  searchTrigger.addEventListener('click',()=> {
+    if(searchShell.classList.contains('open')){closeSearch(true);return;}
+    searchShell.classList.add('open');
+    searchTrigger.setAttribute('aria-expanded','true');
+    searchInput.focus({preventScroll:true});
+    if(!searchOpen)renderSuggestions();
+  });
+  suggestionList.addEventListener('click',event=>{
+    const row=event.target.closest('a.suggestion-row');
+    if(!row||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    // Keep native link navigation (including the entire product row) intact.
+    closeSearch();
+  });
+  searchShell.addEventListener('focusout',event=>{
+    if(event.relatedTarget&&!searchShell.contains(event.relatedTarget)&&!searchTrigger.contains(event.relatedTarget))closeSearch();
+  });
+  searchShell.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();closeSearch(true);}
   });
   byId('suggestion-view-all').addEventListener('click',applySearch);
   document.addEventListener('pointerdown',event=> {
-    if(!searchShell.contains(event.target) && !byId('search-trigger').contains(event.target)) hideSuggestions();
+    if(!searchShell.contains(event.target) && !searchTrigger.contains(event.target)) closeSearch();
   });
   byId('checkout-button').addEventListener('click', () => {
     if(window.ODJ_PUBLIC_PREVIEW === true || window.ODJ_CHECKOUT_OPEN === false){toast('Online orders will open soon.');return;}
