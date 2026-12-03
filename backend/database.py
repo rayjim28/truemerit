@@ -105,6 +105,8 @@ class StoreSettings(Base):
     announcement: Mapped[str] = mapped_column(String(180), default='')
     shipping_policy: Mapped[str] = mapped_column(Text, default='')
     return_policy: Mapped[str] = mapped_column(Text, default='')
+    privacy_policy: Mapped[str] = mapped_column(Text, nullable=False, default='', server_default='')
+    terms_of_service: Mapped[str] = mapped_column(Text, nullable=False, default='', server_default='')
     owner_launch_approved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     standard_shipping_cents: Mapped[int] = mapped_column(Integer, default=795)
     express_shipping_cents: Mapped[int] = mapped_column(Integer, default=1495)
@@ -234,6 +236,12 @@ def create_tables():
     if 'owner_launch_approved' not in store_cols:
         with engine.begin() as connection:
             connection.execute(text('ALTER TABLE store_settings ADD COLUMN owner_launch_approved BOOLEAN NOT NULL DEFAULT FALSE'))
+
+    # Add owner-managed legal copy without changing existing settings.
+    with engine.begin() as connection:
+        for column in ('privacy_policy', 'terms_of_service'):
+            if column not in store_cols:
+                connection.execute(text("ALTER TABLE store_settings ADD COLUMN " + column + " TEXT NOT NULL DEFAULT ''"))
 
     # Existing customers remain usable and are considered verified for backwards compatibility.
     customer_fields = {col['name'] for col in inspect(engine).get_columns('customers')}
