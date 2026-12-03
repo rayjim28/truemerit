@@ -61,7 +61,9 @@ def test_storefront_keeps_fast_suggestions_and_coalesces_grid_updates():
     assert 'gridTimer=setTimeout(renderProducts,120)' in script
     assert 'clearTimeout(gridTimer)' in script
     template = (ROOT / 'frontend/templates/index.html').read_text()
-    assert 'store.js?v=catalog-performance-1' in template
+    assert '/static/js/store.js?v=' in template
+    assert '/static/js/shared-bag.js?v=' in template
+    assert template.index('/static/js/shared-bag.js?v=') < template.index('/static/js/store.js?v=')
     detail = (ROOT / 'frontend/templates/product.html').read_text()
     assert 'id="detail-image" fetchpriority="high"' in detail
     assert 'src="{{photo}}" alt="" width="56" height="56" loading="lazy"' in detail
