@@ -169,17 +169,23 @@ def public_origin(request: Request) -> str:
 
 @app.get('/sitemap.xml', include_in_schema=False)
 def sitemap_xml(request: Request):
-    """Only index published listings; never accounts, customer data, or draft offers."""
-    from xml.sax.saxutils import escape
+    """List canonical, published storefront pages only, in UTF-8 sitemap XML."""
+    from xml.etree import ElementTree as ET
+
     root = public_origin(request) or str(request.base_url).rstrip('/')
     with SessionLocal() as db:
         ids = [p['id'] for p in public_catalog(db)]
-    paths = ['/', '/information/shipping', '/information/returns', '/information/contact']
-    paths += [f'/products/{id}' for id in ids]
-    urls = ''.join('<url><loc>' + escape(root + path) + '</loc></url>' for path in paths)
-    return Response('<?xml version="1.0" encoding="UTF-8"?>\n'
-                    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>',
-                    media_type='application/xml', headers={'Cache-Control':'public, max-age=300'})
+    paths = ['/', '/wholesale', '/information/shipping', '/information/returns', '/information/contact']
+    paths.extend(f'/products/{product_id}' for product_id in ids)
+
+    urlset = ET.Element('urlset', {'xmlns': 'http://www.sitemaps.org/schemas/sitemap/0.9'})
+    for path in dict.fromkeys(paths):
+        ET.SubElement(ET.SubElement(urlset, 'url'), 'loc').text = root + path
+    ET.indent(urlset, space='  ')
+    body = b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(urlset, encoding='utf-8') + b'\n'
+    return Response(body, media_type='application/xml; charset=utf-8',
+                    headers={'Cache-Control': 'public, max-age=300'})
+
 
 class AnalyticsInput(BaseModel):
     event: str = Field(max_length=24)
