@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlparse
 from sqlalchemy import Integer, String, Text, DateTime, select, func
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.exc import IntegrityError
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -41,6 +42,8 @@ class InquiryInput(BaseModel):
 @router.post('/api/wholesale/inquiries', status_code=201)
 def submit_inquiry(data: InquiryInput, request: Request):
     origin = request.headers.get('origin')
+    if not origin_allowed(request):
+        raise HTTPException(403, 'Request origin not allowed.')
     if origin:
         source = urlparse(origin)
         allowed = [urlparse(str(request.base_url))]
@@ -74,7 +77,7 @@ def submit_inquiry(data: InquiryInput, request: Request):
     with SessionLocal() as db:
         product = db.get(Product, data.product_id)
 
-        if not product or not product.active or not product.wholesale_available:
+        if not product or not product.active or not product.wholesale_available or product.price_cents <= 0:
             raise HTTPException(
                 404, 'Bulk pricing is not available for this product.'
             )
@@ -206,7 +209,13 @@ def reply_to_wholesale_inquiry(inquiry_id: int, payload: WholesaleReplyInput, re
             db, event_key, 'wholesale_reply', inquiry.email,
             built['subject'], built['html'], built['text']
         )
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if db.scalar(select(EmailOutbox).where(EmailOutbox.event_key == event_key)):
+                raise HTTPException(409, 'A reply has already been queued or sent for this inquiry.')
+            raise
 
     return JSONResponse(
         {'ok': True, 'status': 'pending', 'reference': reference},
