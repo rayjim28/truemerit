@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} | TrueMerit Cleaning Supplies</title>
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/truemerit-error.css?v=1">
+</head><body class="tm-error-body">
+<header class="tm-error-header"><a href="/" aria-label="TrueMerit home"><img src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="196" height="66"></a><a href="{{ '/admin' if admin_error else '/' }}">{{ 'Admin sign-in' if admin_error else 'Return to shop' }}</a></header>
+<main class="tm-error-main">
+  <div class="tm-error-card">
+    <span class="tm-error-kicker">{{ 'ADMIN DASHBOARD' if admin_error else 'TRUEMERIT / CUSTOMER SUPPORT' }}</span>
+    <p class="tm-error-code">Error {{ status }}</p>
+    <h1>{{ title }}</h1>
+    <p class="tm-error-message">{{ message }}</p>
+    {% if status >= 500 %}<p class="tm-error-note">{% if admin_error %}If you were saving changes, check the current record before submitting again.{% else %}If you were placing an order, check its status before attempting another payment.{% endif %}</p>{% endif %}
+    {% if reference %}<p class="tm-error-reference">Support reference: {{ reference }}</p>{% endif %}
+    <nav aria-label="Recovery options" class="tm-error-actions">
+      {% if admin_error %}
+      <a class="tm-error-primary" href="/admin">Return to admin</a><a href="/">View storefront</a>
+      {% elif account_error %}
+      <a class="tm-error-primary" href="/account">My account</a><a href="/information/contact">Contact support</a>
+      {% elif guest_error %}
+      <a class="tm-error-primary" href="/guest/order-lookup">Find your order</a><a href="/information/contact">Contact support</a>
+      {% else %}
+      <a class="tm-error-primary" href="/#shop">Browse products</a><a href="/information/contact">Contact support</a>
+      {% endif %}
+    </nav>
+  </div>
+</main>
+</body></html>
