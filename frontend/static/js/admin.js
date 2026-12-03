@@ -689,7 +689,7 @@
     finally{if(busy)editorBusy(false);}
   });
   const settingsForm=$('store-settings-form');
-  const settingsKeys=['contact_email','contact_phone','announcement','shipping_policy','return_policy','standard_shipping','express_shipping'];
+  const settingsKeys=['contact_email','contact_phone','announcement','shipping_policy','return_policy','privacy_policy','terms_of_service','standard_shipping','express_shipping'];
   let settingsOriginal=null,settingsBusy=false,emailQueueBusy=false;
   const readSettings=()=>Object.fromEntries(settingsKeys.map(key=>[key,settingsForm.elements[key].value]));
   const settingsDirty=()=>settingsOriginal!==null&&JSON.stringify(readSettings())!==JSON.stringify(settingsOriginal);
@@ -697,7 +697,7 @@
     const node=$('settings-status');node.textContent=message;node.dataset.state=state;
   }
   function settingsCounts(){
-    for(const [key,max] of [['announcement',180],['shipping_policy',2500],['return_policy',2500]]){
+    for(const [key,max] of [['announcement',180],['shipping_policy',2500],['return_policy',2500],['privacy_policy',20000],['terms_of_service',20000]]){
       $('settings-'+key+'-count').textContent=settingsForm.elements[key].value.length.toLocaleString('en-US')+' / '+max.toLocaleString('en-US')+' characters';
     }
   }
