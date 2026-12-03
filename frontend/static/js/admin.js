@@ -4,9 +4,20 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
   const api = async (url, opts = {}) => {
-    const res = await fetch(url, {credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts});
-    const json = await res.json();
-    if (!res.ok) throw new Error(typeof json.detail === 'string' ? json.detail : 'Request failed');
+    let res;
+    try {
+      res = await fetch(url, {credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts});
+    } catch {
+      throw new Error('Could not reach the store. Check your connection and verify the current record before retrying.');
+    }
+    const json = await res.json().catch(()=>null);
+    if (res.status===401) throw new Error('Your admin session expired. Sign in again in a separate tab before retrying. Keep this page open to preserve unsaved changes.');
+    if (res.status===403) throw new Error('This action was blocked. Verify your access and try again.');
+    if (!res.ok) {
+      if (res.status>=500) throw new Error('The service is temporarily unavailable. Verify the current record before retrying.' + (typeof json?.reference==='string' && /^[a-f0-9]{12}$/.test(json.reference) ? ' Support reference: '+json.reference : ''));
+      throw new Error(typeof json?.detail==='string' ? json.detail : 'Request failed. Review the information and try again.');
+    }
+    if (json===null) throw new Error('The store returned an unexpected response. Verify the current record before retrying.');
     return json;
   };
   if ($('login-form')) {
