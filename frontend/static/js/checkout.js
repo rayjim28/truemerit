@@ -11,6 +11,7 @@
   let quote = null;
   let promoCode = '';
   let busy = false;
+  let uncertainCheckout = false;
   let revision = 0;
   const mode = window.ODJ_CHECKOUT_MODE;
   const needsEmailVerification = mode === 'stripe' && window.ODJ_CHECKOUT_EMAIL_VERIFIED === false;
@@ -38,6 +39,7 @@
   const catalogItem = id => catalog && catalog.find(p => p.id === id);
   const photoUrl = url => typeof url === 'string' && /^(\/static\/|\/media\/)/.test(url) ? url : '/static/images/truemerit-hero-products.svg';
   const setFeedback = (message, state = 'error') => {
+    if(uncertainCheckout && state!=='uncertain')return;
     $('checkout-feedback').textContent = message;
     $('checkout-feedback').dataset.state = state;
     $('checkout-retry').hidden = !message || state !== 'error' || !cartLines().length || needsEmailVerification || busy;
@@ -47,7 +49,7 @@
     $('shipping-methods').disabled = value;
     if ($('shipping-fields')) $('shipping-fields').disabled = value;
     if (value) $('checkout-items').querySelectorAll('button').forEach(button => { button.disabled = true; });
-    $('checkout-submit').disabled = value || !quote;
+    $('checkout-submit').disabled = value || !quote || uncertainCheckout;
     $('checkout-submit').setAttribute('aria-busy', String(value));
     $('checkout-submit').querySelector('.checkout-cta-label').textContent = value ? (mode === 'demo' ? 'Placing demo order…' : 'Opening secure checkout…') : submitLabel;
     updateProgress();
@@ -159,6 +161,7 @@
   }
 
   async function refreshQuote() {
+    if(uncertainCheckout){$('checkout-submit').disabled=true;return;}
     const thisRevision = ++revision;
     quote = null;
     $('checkout-submit').disabled = true;
@@ -250,7 +253,7 @@
     else $('promo-feedback').textContent='Check the code or clear it and try again.';
   });
   async function submitCheckout() {
-    if (busy || !quote || !cartLines().length) return;
+    if (busy || uncertainCheckout || !quote || !cartLines().length) return;
     if (needsEmailVerification) {
       setFeedback('Verify your account email before continuing to Stripe. Use the verification link in My Account.');
       location.assign('/account');
@@ -297,6 +300,7 @@
       const message = err instanceof Error ? err.message : 'Unable to start checkout. Please try again.';
       if(err.uncertain){
         // Do not automatically retry an operation whose server outcome is unknown.
+        uncertainCheckout=true;
         quote=null;
         $('checkout-submit').disabled=true;
         setFeedback(message,'uncertain');
