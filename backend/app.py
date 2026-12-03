@@ -1098,6 +1098,19 @@ def demo_discount(db: Session, subtotal: int, code: str) -> int:
         raise HTTPException(422,'This promotion code is unavailable.')
     return (subtotal*item.percent_off)//100
 
+@app.get('/api/bag/context', include_in_schema=False)
+def bag_context(request: Request):
+    customer = signed_in_customer(request)
+    with SessionLocal() as db:
+        products = public_catalog(db)
+    return JSONResponse({
+        'products': products,
+        'checkout_open': not public_storefront_preview() and (os.getenv('APP_ENV') != 'production' or production_sales_ready()),
+        'guest_checkout_enabled': guest_checkout_enabled(),
+        'signed_in': bool(customer),
+    }, headers={'Cache-Control': 'no-store, private'})
+
+
 @app.get('/api/products')
 def get_products():
     with SessionLocal() as db:
