@@ -9,7 +9,7 @@ os.environ['APP_ENV'] = 'development'
 os.environ['PAYMENT_MODE'] = 'demo'
 
 from fastapi.testclient import TestClient
-from backend.database import SessionLocal, Product, Bundle, BundleComponent
+from backend.database import SessionLocal, Product, Bundle, BundleComponent, StoreSettings
 import main
 
 NS = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
@@ -70,3 +70,46 @@ def test_sitemap_matches_public_catalog_and_excludes_archived(monkeypatch):
         assert root + '/products/' + str(archive_id) not in updated
         assert root + '/products/' + str(active[-1]) not in updated
         assert client.get('/products/' + str(archive_id)).status_code == 404
+
+
+def test_legal_pages_are_indexed_only_when_published(monkeypatch):
+    root = 'https://truemeritsupply.com'
+    monkeypatch.setenv('PUBLIC_BASE_URL', root)
+    monkeypatch.setenv('PAYMENT_MODE', 'stripe')
+    with TestClient(main.app, base_url=root) as client:
+        with SessionLocal() as db:
+            row = db.get(StoreSettings, 1)
+            if row is None:
+                row = StoreSettings(id=1)
+                db.add(row)
+            row.privacy_policy = ''
+            row.terms_of_service = '  '
+            db.commit()
+
+        def locations():
+            return {el.text for el in ET.fromstring(client.get('/sitemap.xml').content).findall('s:url/s:loc', NS)}
+
+        for topic in ('privacy', 'terms'):
+            page = client.get('/information/' + topic)
+            assert page.status_code == 200
+            assert 'noindex' in page.headers.get('x-robots-tag', '')
+            assert 'Policy not available' in page.text
+            assert root + '/information/' + topic not in locations()
+
+        with SessionLocal() as db:
+            row = db.get(StoreSettings, 1)
+            row.privacy_policy = 'Owner-approved <privacy> policy\n\nSecond paragraph'
+            row.terms_of_service = 'Owner-approved terms'
+            db.commit()
+        privacy = client.get('/information/privacy')
+        assert privacy.status_code == 200
+        assert 'noindex' not in privacy.headers.get('x-robots-tag', '')
+        assert 'Owner-approved &lt;privacy&gt; policy' in privacy.text
+        assert '<p>Second paragraph</p>' in privacy.text
+        assert 'Owner-approved terms' in client.get('/information/terms').text
+        assert {root + '/information/privacy', root + '/information/terms'} <= locations()
+        with SessionLocal() as db:
+            row = db.get(StoreSettings, 1)
+            row.privacy_policy = ''
+            row.terms_of_service = ''
+            db.commit()
