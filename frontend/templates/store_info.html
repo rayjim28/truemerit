@@ -7,9 +7,9 @@
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4">
 <link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">
-{% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% elif topic == 'returns' %}<link rel="stylesheet" href="/static/truemerit-returns-info.css?v=1">{% endif %}
+{% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% elif topic == 'returns' %}<link rel="stylesheet" href="/static/truemerit-returns-info.css?v=1">{% elif topic == 'contact' %}<link rel="stylesheet" href="/static/truemerit-contact-info.css?v=1">{% endif %}
 </head>
-<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% elif topic == 'returns' %} tm-returns-page{% endif %}">
+<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% elif topic == 'returns' %} tm-returns-page{% elif topic == 'contact' %} tm-contact-page{% endif %}">
 <header class="checkout-top"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a href="/" class="checkout-back">← Return to shop</a></header>
 <main class="v6-policy-page tm-info-card">
   <span class="section-kicker">TRUEMERIT CLEANING SUPPLIES / INFORMATION</span>
@@ -76,14 +76,35 @@
     </div>
   </section>
   {% elif topic == 'contact' %}
-  <p class="tm-info-intro">Questions about an order, product availability, or buying supplies in larger quantities? We're here to help.</p>
-  <div class="tm-contact-options">
-    {% if settings.contact_email %}<div><span>EMAIL SUPPORT</span><a href="mailto:{{settings.contact_email}}">{{settings.contact_email}}</a></div>{% endif %}
-    {% if settings.contact_phone %}<div><span>CALL TRUE MERIT</span><a href="tel:{{settings.contact_phone | replace('(','') | replace(')','') | replace(' ','') | replace('-','')}}">{{settings.contact_phone}}</a></div>{% endif %}
-  </div>
-  <div class="tm-wholesale-info"><span>BUSINESS &amp; BULK ORDERS</span><h2>Need supplies in bulk?</h2><p>Choose an eligible product and tell us how much you need. TrueMerit will review availability and follow up with pricing. No purchase required.</p>
+  <p class="tm-info-intro">Need help with an order, product availability or a general question? Find the right support option below.</p>
+  {% set contact_email = (settings.contact_email or '') | trim %}
+  {% set contact_phone = (settings.contact_phone or '') | trim %}
+  {% set phone_number = contact_phone | replace('(', '') | replace(')', '') | replace(' ', '') | replace('-', '') | replace('.', '') %}
+  <section class="tm-contact-section" aria-labelledby="contact-support-title">
+    <h2 id="contact-support-title">Customer support</h2>
+    {% if contact_email or (phone_number | replace('+', '')) %}
+    <div class="tm-contact-options">
+      {% if contact_email %}<div><span>EMAIL SUPPORT</span><p>Send questions about products, orders or returns.</p><a href="mailto:{{ contact_email | urlencode }}">{{ contact_email }}</a></div>{% endif %}
+      {% if phone_number | replace('+', '') %}<div><span>CALL TRUEMERIT</span><p>Contact the store by phone for assistance.</p><a href="tel:{{ phone_number }}">{{ contact_phone }}</a></div>{% endif %}
+    </div>
+    <p class="tm-contact-note">For an existing order, have your order reference ready. Never send your password or full payment card details.</p>
+    {% else %}
+    <p class="tm-contact-note tm-contact-empty">Direct contact details are not currently available. Use the order and policy links below, or check back for updated support information.</p>
+    {% endif %}
+  </section>
+  <section class="tm-contact-section" aria-labelledby="contact-order-title">
+    <h2 id="contact-order-title">Find answers and manage your order</h2>
+    <div class="tm-contact-shortcuts">
+      <a class="tm-contact-shortcut" href="/account"><strong>My account</strong><small>View account orders and settings.</small></a>
+      <a class="tm-contact-shortcut" href="/guest/order-lookup"><strong>Find a guest order</strong><small>Look up an order placed without an account.</small></a>
+      <a class="tm-contact-shortcut" href="/information/shipping"><strong>Shipping information</strong><small>Review delivery options and policy details.</small></a>
+      <a class="tm-contact-shortcut" href="/information/returns"><strong>Returns &amp; refunds</strong><small>Review the policy and return assistance steps.</small></a>
+    </div>
+  </section>
+  <section class="tm-wholesale-info" aria-labelledby="contact-wholesale-title">
+    <span>BUSINESS &amp; BULK ORDERS</span><h2 id="contact-wholesale-title">Need supplies in bulk?</h2><p>Choose an eligible product and tell us how much you need. TrueMerit will review availability and follow up with pricing. No purchase required.</p>
     <a href="/wholesale" class="tm-info-primary-action">Request Bulk Pricing <span aria-hidden="true"><svg class="tm-arrow-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 5h10v10"/></svg></span></a>
-  </div>
+  </section>
   {% else %}
   {% if body %}
   <div class="tm-policy-prose">
@@ -92,7 +113,7 @@
   {% else %}<p class="v6-policy-text">Details will be available before the store starts accepting live purchases.</p>{% endif %}
   <p class="tm-policy-contact">Need help understanding this policy? <a href="/information/contact">Contact TrueMerit customer support</a>.</p>
   {% endif %}
-  {% if topic not in ('shipping', 'returns') %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
+  {% if topic not in ('shipping', 'returns', 'contact') %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
 </main>
 </body>
 </html>
