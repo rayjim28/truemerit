@@ -1,6 +1,8 @@
 """Sitemap regression using an isolated database and actual public routes."""
 import os
 import tempfile
+import json
+import re
 from xml.etree import ElementTree as ET
 
 _tmp = tempfile.TemporaryDirectory(prefix='truemerit-sitemap-')
@@ -60,7 +62,20 @@ def test_sitemap_matches_public_catalog_and_excludes_archived(monkeypatch):
         for pid in excluded:
             assert root + '/products/' + str(pid) not in locations
         for loc in locations:
-            assert client.get(loc.removeprefix(root)).status_code == 200, loc
+            page = client.get(loc.removeprefix(root))
+            assert page.status_code == 200, loc
+            assert 'noindex' not in page.headers.get('x-robots-tag', ''), loc
+            assert not re.search(r'<meta\s+name="robots"[^>]*noindex', page.text, re.I), loc
+            assert f'rel="canonical" href="{loc}"' in page.text, loc
+            assert '<meta name="description"' in page.text, loc
+        home = client.get('/').text
+        schemas = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)]
+        assert {'Organization', 'WebSite'} <= {entry['@type'] for entry in schemas}
+        product = client.get('/products/' + str(active[0])).text
+        breadcrumbs = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', product, re.S)]
+        assert any(entry['@type'] == 'BreadcrumbList' for entry in breadcrumbs)
+        for path in ('/account', '/admin', '/guest/order-lookup', '/api/products', '/missing-page'):
+            assert 'noindex' in client.get(path).headers.get('x-robots-tag', ''), path
         assert 'Sitemap: ' + root + '/sitemap.xml' in client.get('/robots.txt').text
 
         with SessionLocal() as db:
