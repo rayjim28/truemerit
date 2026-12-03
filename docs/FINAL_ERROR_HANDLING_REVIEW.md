@@ -36,3 +36,7 @@ production data changes, or customer email sends.
 - [ ] Run the full automated suite, including failure-path tests, before declaring the review complete.
 
 Record actual passing tests and any unresolved issues in the review pull request.
+
+## Security review implementation notes
+
+Implemented on the review branch: redacted validation responses, stricter browser-origin checks, atomic registration plus verification queueing, wholesale availability and duplicate-reply protection, consistent admin upload errors, stale analytics clearing, and checkout submission lock after an uncertain payment request. Automated regressions added; execution and actual browser failure simulations remain outstanding. The checkout lock is page-local, not a server-side end-to-end idempotency guarantee. Production payment, email delivery, dependency/security scanning and concurrent-request verification remain release checks.
