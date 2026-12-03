@@ -43,21 +43,23 @@ def test_main_shopping_routes_have_accessible_vector_icons():
 
 
 def test_dynamic_cart_admin_wholesale_icons_are_html_not_raw_text():
-    for script in (
-        'shared-bag.js', 'admin.js',
-        'tm-bulk-admin.js', 'tm-bulk-form.js'
-    ):
-        assert 'class="tm-arrow-icon"' in (SCRIPTS / script).read_text(), script
-
-    # Account favorites use plain text controls. Checkout's remaining arrow is
-    # server-rendered; its dynamic empty-state link also uses plain text.
-    # The scan above still rejects emoji arrows in every dynamic script.
+    # Only controllers that actually render diagonal arrows need SVG markup.
+    # Admin actions were redesigned as plain-text buttons; the global scan
+    # above still rejects emoji-prone arrows in every template and script.
+    for script in ('shared-bag.js', 'tm-bulk-form.js'):
+        source = (SCRIPTS / script).read_text()
+        assert 'class="tm-arrow-icon"' in source, script
+        assert 'stroke="currentColor"' in source, script
+        assert 'aria-hidden="true"' in source, script
 
     admin = (SCRIPTS / 'tm-bulk-admin.js').read_text()
     bulk = (SCRIPTS / 'tm-bulk-form.js').read_text()
-    assert "open.innerHTML = 'Reply to inquiry " in admin
-    assert "trigger.innerHTML = 'Request Bulk Pricing " in bulk
-    assert 'open.textContent = ' not in admin
+    admin_template = (TEMPLATES / 'admin.html').read_text()
+    assert "const open=control('Reply to inquiry','tm-wholesale-reply-open')" in admin
+    assert "if(copy)el.textContent=copy;" in admin
+    assert "open.addEventListener('click',()=>toggle(form.hidden))" in admin
+    assert 'View storefront <svg class="tm-arrow-icon"' in admin_template
+    assert "trigger.innerHTML = 'Request Bulk Pricing <svg" in bulk
     assert 'trigger.textContent = ' not in bulk
 
 
