@@ -110,7 +110,7 @@ templates = Jinja2Templates(directory=TEMPLATE_DIR)
 
 # Browser recovery pages must not change API or asset error contracts.
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from middleware.error_pages import browser_page, error_response, unexpected_response
 from backend.seo import canonical_origin, private_path, information_description
@@ -127,7 +127,11 @@ async def handle_http_error(request: Request, exc: StarletteHTTPException):
 async def handle_validation_error(request: Request, exc: RequestValidationError):
     if browser_page(request):
         return error_response(request, templates, 422)
-    return await request_validation_exception_handler(request, exc)
+    # FastAPI's default errors may echo passwords, reset tokens and other input.
+    # Keep the field location and error code, but never return raw input/context.
+    details = [{'loc': list(error.get('loc', ())), 'type': error.get('type', 'invalid'),
+                'msg': 'Invalid or missing value.'} for error in exc.errors()]
+    return JSONResponse({'detail': details}, status_code=422)
 
 
 @app.middleware('http')
@@ -384,7 +388,7 @@ def read_email_token(token, purpose, max_age):
 def customer_cookie(response, customer):
     token = create_customer_token(customer.id, customer.session_version)
     if not token:
-        raise HTTPException(503, 'Account login is not configured. Run the local setup script.')
+        raise HTTPException(503, 'Account sign-in is temporarily unavailable.')
     response.set_cookie(CUSTOMER_COOKIE, token, max_age=CUSTOMER_MAX_AGE,
         httponly=True, secure=os.getenv('APP_ENV') in ('production','staging'), samesite='lax', path='/')
     return response
@@ -447,21 +451,21 @@ def customer_register(payload: RegisterInput, request: Request):
     if account_testing_preview() and email != preview_test_email():
         raise HTTPException(403, 'Account testing is limited to the authorized test email.')
     if not create_customer_token(1, 1):
-        raise HTTPException(503, 'Account signup is not configured. Run setup_local.py.')
+        raise HTTPException(503, 'Account registration is temporarily unavailable.')
     with SessionLocal() as db:
         user = Customer(full_name=name, email=email, password_hash=make_password_hash(payload.password))
         db.add(user)
         try:
-            db.commit()
+            db.flush()
         except IntegrityError:
             db.rollback()
             raise HTTPException(409, 'An account with that email already exists. Please sign in.')
-        db.refresh(user)
         token = issue_email_token(user, 'verify')
-        if token:
-            address = base_url(request)+'/account/verify?token='+token
-            queue_token_message(db,'verify_email',user,address,'verify:'+str(user.id)+':'+str(user.session_version))
-            db.commit()
+        if not token:
+            raise HTTPException(503, 'Account registration is temporarily unavailable.')
+        address = base_url(request)+'/account/verify?token='+token
+        queue_token_message(db,'verify_email',user,address,'verify:'+str(user.id)+':'+str(user.session_version))
+        db.commit()
     return customer_cookie(JSONResponse({'ok':True,'name':user.full_name}), user)
 
 
@@ -1320,7 +1324,7 @@ async def checkout(payload: CheckoutRequest, request: Request):
     if payload.promo_code.strip():
         raise HTTPException(409,'Promotions are only previewed in demo mode until Stripe is configured.')
     if not os.getenv('STRIPE_SECRET_KEY', '').startswith(('sk_test_', 'sk_live_', 'rk_test_', 'rk_live_')):
-        raise HTTPException(503, 'Stripe test or live credentials are not configured.')
+        raise HTTPException(503, 'Secure payment is temporarily unavailable.')
     shipping = shipping_price(payload.shipping_option)
     order_id = str(uuid.uuid4())
     with SessionLocal() as db:
@@ -1353,7 +1357,7 @@ async def checkout(payload: CheckoutRequest, request: Request):
             if order_db:
                 release_reservation(db, order_db, 'checkout_error')
                 db.commit()
-        raise HTTPException(503, str(e))
+        raise HTTPException(503, 'Unable to open secure payment. Review your bag and try again.') from e
     with SessionLocal() as db:
         o = db.get(Order, order_id)
         o.stripe_session_id = session_data['id']
@@ -1373,7 +1377,7 @@ async def stripe_webhook(request: Request):
     try:
         event = verify_webhook(payload, request.headers.get('stripe-signature', ''))
     except StripeError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, 'Invalid Stripe webhook.') from e
     event_id = event.get('id')
     event_type = event.get('type', '')
     session = event.get('data', {}).get('object', {})
