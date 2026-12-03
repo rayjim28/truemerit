@@ -7,9 +7,9 @@
 <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css?v=7-4">
 <link rel="stylesheet" href="/static/truemerit-theme.css?v=orange-unified-2">
-{% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% endif %}
+{% if topic == 'shipping' %}<link rel="stylesheet" href="/static/truemerit-shipping-info.css?v=1">{% elif topic == 'returns' %}<link rel="stylesheet" href="/static/truemerit-returns-info.css?v=1">{% endif %}
 </head>
-<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% endif %}">
+<body class="checkout-body tm-info-body{% if topic == 'shipping' %} tm-shipping-page{% elif topic == 'returns' %} tm-returns-page{% endif %}">
 <header class="checkout-top"><a class="brand" href="/"><img class="tm-brand-logo" src="/static/images/truemerit-logo.svg" alt="TrueMerit Cleaning Supplies" width="218" height="74"></a><a href="/" class="checkout-back">← Return to shop</a></header>
 <main class="v6-policy-page tm-info-card">
   <span class="section-kicker">TRUEMERIT CLEANING SUPPLIES / INFORMATION</span>
@@ -44,6 +44,37 @@
       <a class="tm-shipping-link" href="/information/returns">Returns &amp; refunds</a>
     </div>
   </section>
+  {% elif topic == 'returns' %}
+  <p class="tm-returns-intro">Review the store's return and refund policy, find your order details and get help with a return or a refund question.</p>
+  <section class="tm-returns-section" aria-labelledby="returns-policy-title">
+    <h2 id="returns-policy-title">Return &amp; refund policy</h2>
+    {% if body | trim %}
+    <div class="tm-policy-prose">
+      {% for paragraph in body.replace('\r\n', '\n').split('\n\n') %}{% if paragraph | trim %}<p class="v6-policy-text">{{ paragraph | trim }}</p>{% endif %}{% endfor %}
+    </div>
+    {% else %}
+    <p class="tm-returns-note tm-returns-empty">The return and refund policy is not currently available here. Please contact customer support for the applicable terms and return instructions.</p>
+    {% endif %}
+  </section>
+  <section class="tm-returns-section" aria-labelledby="returns-steps-title">
+    <h2 id="returns-steps-title">How to get help with a return</h2>
+    <ol class="tm-returns-steps">
+      <li><div><strong>Review the policy</strong><p>Check the store's return terms, eligibility and any applicable conditions.</p></div></li>
+      <li><div><strong>Find your order</strong><p>Locate your order reference, the items involved and the reason for your request.</p></div></li>
+      <li><div><strong>Contact customer support</strong><p>Ask for return instructions before shipping an item back. Do not include payment card details in your message.</p></div></li>
+    </ol>
+    <p class="tm-returns-note">These steps help you contact the store; they do not approve a return or guarantee a refund. The applicable policy determines eligibility.</p>
+  </section>
+  <section class="tm-returns-help" aria-labelledby="returns-help-title">
+    <h2 id="returns-help-title">Need help with your order?</h2>
+    <p>Contact our support team for return instructions or questions about refund status. You can find your order using the links below.</p>
+    <a class="tm-returns-action" href="/information/contact">Contact customer support</a>
+    <div class="tm-returns-links">
+      <a class="tm-returns-link" href="/account">My account</a>
+      <a class="tm-returns-link" href="/guest/order-lookup">Find a guest order</a>
+      <a class="tm-returns-link" href="/information/shipping">Shipping information</a>
+    </div>
+  </section>
   {% elif topic == 'contact' %}
   <p class="tm-info-intro">Questions about an order, product availability, or buying supplies in larger quantities? We're here to help.</p>
   <div class="tm-contact-options">
@@ -61,7 +92,7 @@
   {% else %}<p class="v6-policy-text">Details will be available before the store starts accepting live purchases.</p>{% endif %}
   <p class="tm-policy-contact">Need help understanding this policy? <a href="/information/contact">Contact TrueMerit customer support</a>.</p>
   {% endif %}
-  {% if topic != 'shipping' %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
+  {% if topic not in ('shipping', 'returns') %}<a class="v6-outline-link tm-info-secondary-action" href="/">← Return to shopping</a>{% endif %}
 </main>
 </body>
 </html>
