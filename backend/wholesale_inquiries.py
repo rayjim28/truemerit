@@ -14,6 +14,7 @@ from security import is_admin, origin_allowed
 from notifications import queue_message
 from middleware.wholesale_email import inquiry_email, reply_email
 from backend.seo import canonical_origin
+from backend.email_address import valid_email
 
 class WholesaleInquiry(Base):
     __tablename__ = 'wholesale_inquiries'
@@ -62,9 +63,7 @@ def submit_inquiry(data: InquiryInput, request: Request):
     email = data.email.strip().lower()
     notes = data.notes.strip()
 
-    if len(business) < 2 or not re.fullmatch(
-        r'[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}', email
-    ):
+    if len(business) < 2 or not valid_email(email):
         raise HTTPException(
             422, 'Enter a valid business name and email address.'
         )
