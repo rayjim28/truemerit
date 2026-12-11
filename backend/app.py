@@ -113,6 +113,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from middleware.error_pages import browser_page, error_response, unexpected_response
+from backend.email_address import valid_email
 from backend.seo import canonical_origin, private_path
 from backend.information import PAGES, information_paths
 
@@ -419,7 +420,7 @@ class CustomerLoginInput(BaseModel):
 
 def normalize_email(address: str) -> str:
     email = address.strip().lower()
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 255:
+    if not valid_email(email):
         raise HTTPException(422, 'Enter a valid email address.')
     return email
 
@@ -606,7 +607,7 @@ def get_admin_settings(request: Request):
 @app.put('/api/admin/settings')
 def save_admin_settings(payload: SettingsInput, request: Request):
     require_admin(request)
-    if payload.contact_email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",payload.contact_email.strip()):
+    if payload.contact_email and not valid_email(payload.contact_email.strip()):
         raise HTTPException(422, 'Enter a valid contact email.')
     if not re.fullmatch(r'[+()0-9. -]{0,50}',payload.contact_phone):
         raise HTTPException(422, 'Enter a valid contact phone number.')
